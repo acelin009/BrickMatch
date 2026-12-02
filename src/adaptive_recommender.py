@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 import faiss
-
+from src.ml_resources import get_ml_resources
 from sklearn.linear_model import LogisticRegression
 
 
@@ -10,79 +10,26 @@ class AdaptiveRecommender:
 
     def __init__(self, exploration_rate=0.2):
 
-        self.df = pd.read_csv(
-            "data/processed/clip_catalog.csv"
-        )
-
-        self.embeddings = np.load(
-            "models/clip_embeddings.npy"
-        ).astype("float32")
-
-        self.index = faiss.read_index(
-            "models/lego_faiss.index"
-        )
-
-        excluded_themes = [
-            "Service Packs",
-            "Supplemental",
-            "Gear",
-            "Accessories",
-            "Replacement Parts",
-            "Parts Packs",
-            "Pick A Brick"
-        ]
-
-        excluded_keywords = [
-            "Connector Pegs",
-            "Replacement Parts",
-            "Spare Parts",
-            "Parts Pack",
-            "Service Pack",
-            "Bulk Bricks"
-        ]
-
-        theme_mask = self.df["theme_name"].isin(
-            excluded_themes
-        )
-
-        name_mask = self.df["name"].str.contains(
-            "|".join(excluded_keywords),
-            case=False,
-            na=False
-        )
-
-        self.valid_indices = np.flatnonzero(
-            ~(theme_mask | name_mask).to_numpy()
-        )
-
-        print("Total catalogue:", len(self.df))
-        print("Eligible sets:", len(self.valid_indices))
-        print(
-            "Excluded sets:",
-            len(self.df) - len(self.valid_indices)
-        )
-
-        if not (
-            len(self.df)
-            == len(self.embeddings)
-            == self.index.ntotal
-        ):
+        if not 0 <= exploration_rate <= 1:
             raise ValueError(
-                "Catalogue and embeddings mismatch."
+                "Exploration rate must be between 0 and 1."
             )
 
-        self.id_to_index = {
-            set_num: idx
-            for idx, set_num in enumerate(
-                self.df["set_num"]
-            )
-        }
+        # Shared machine learning resources
+        resources = get_ml_resources()
 
+        self.df = resources.df
+        self.embeddings = resources.embeddings
+        self.index = resources.index
+        self.valid_indices = resources.valid_indices
+        self.id_to_index = resources.id_to_index
+
+        # Independent user-specific state
         self.feedback = {}
         self.seen = set()
-
         self.model = None
         self.exploration_rate = exploration_rate
+
 
     def add_feedback(self, set_num, liked):
 

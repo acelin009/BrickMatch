@@ -2,43 +2,43 @@
     {
         "metric": "additional_memory_mb",
         "before": 103.457,
-        "after": 103.652,
-        "reduction_percent": -0.19
+        "after": 6.273,
+        "reduction_percent": 93.94
     },
     {
         "metric": "first_initialization_ms",
         "before": 15.944,
-        "after": 8.437,
-        "reduction_percent": 47.08
+        "after": 7.733,
+        "reduction_percent": 51.5
     },
     {
         "metric": "average_initialization_ms",
         "before": 12.438,
-        "after": 10.043,
-        "reduction_percent": 19.26
+        "after": 0.39,
+        "reduction_percent": 96.86
     },
     {
         "metric": "average_warm_initialization_ms",
         "before": 12.254,
-        "after": 10.127,
-        "reduction_percent": 17.36
+        "after": 0.003,
+        "reduction_percent": 99.98
     },
     {
         "metric": "unique_catalogues",
         "before": 20,
-        "after": 20,
-        "reduction_percent": 0.0
+        "after": 1,
+        "reduction_percent": 95.0
     },
     {
         "metric": "unique_embeddings",
         "before": 20,
-        "after": 20,
-        "reduction_percent": 0.0
+        "after": 1,
+        "reduction_percent": 95.0
     },
     {
         "metric": "unique_faiss_indices",
         "before": 20,
-        "after": 20,
-        "reduction_percent": 0.0
+        "after": 1,
+        "reduction_percent": 95.0
     }
 ]
