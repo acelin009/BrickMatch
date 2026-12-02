@@ -1,6 +1,6 @@
 
 import {
-  Github,
+  Code2,
   ExternalLink
 } from "lucide-react";
 
@@ -121,7 +121,7 @@ export default function Footer({
                          hover:underline"
             >
 
-              <Github size={20} />
+              <Code2 size={20} />
 
               GitHub repository
 
