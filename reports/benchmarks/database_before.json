@@ -1,0 +1,43 @@
+{
+    "label": "before",
+    "iterations": 100,
+    "feedback_records": 500,
+    "database": "PostgreSQL",
+    "operations": {
+        "session_lookup": {
+            "average_ms": 0.770053,
+            "median_ms": 0.607,
+            "p95_ms": 1.7386,
+            "minimum_ms": 0.3613,
+            "maximum_ms": 2.368
+        },
+        "feedback_retrieval": {
+            "average_ms": 4.214168,
+            "median_ms": 3.25215,
+            "p95_ms": 6.4894,
+            "minimum_ms": 2.2844,
+            "maximum_ms": 21.0132
+        },
+        "saved_sets_retrieval": {
+            "average_ms": 4.492062,
+            "median_ms": 3.62925,
+            "p95_ms": 5.9385,
+            "minimum_ms": 2.3601,
+            "maximum_ms": 33.1461
+        },
+        "feedback_upsert": {
+            "average_ms": 1.231524,
+            "median_ms": 1.17675,
+            "p95_ms": 2.355,
+            "minimum_ms": 0.5383,
+            "maximum_ms": 2.7939
+        },
+        "duplicate_bookmark": {
+            "average_ms": 0.929293,
+            "median_ms": 0.86,
+            "p95_ms": 1.6601,
+            "minimum_ms": 0.4117,
+            "maximum_ms": 2.0893
+        }
+    }
+}

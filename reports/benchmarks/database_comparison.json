@@ -1,0 +1,32 @@
+[
+    {
+        "operation": "session_lookup",
+        "before_average_ms": 0.770053,
+        "after_average_ms": 0.716967,
+        "reduction_percent": 6.8938
+    },
+    {
+        "operation": "feedback_retrieval",
+        "before_average_ms": 4.214168,
+        "after_average_ms": 2.188004,
+        "reduction_percent": 48.0798
+    },
+    {
+        "operation": "saved_sets_retrieval",
+        "before_average_ms": 4.492062,
+        "after_average_ms": 1.256284,
+        "reduction_percent": 72.0332
+    },
+    {
+        "operation": "feedback_upsert",
+        "before_average_ms": 1.231524,
+        "after_average_ms": 1.207089,
+        "reduction_percent": 1.9841
+    },
+    {
+        "operation": "duplicate_bookmark",
+        "before_average_ms": 0.929293,
+        "after_average_ms": 0.78987,
+        "reduction_percent": 15.0031
+    }
+]
