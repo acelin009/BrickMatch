@@ -22,6 +22,45 @@ class AdaptiveRecommender:
             "models/lego_faiss.index"
         )
 
+        # Exclude unwanted product categories
+        excluded_themes = [
+            "Service Packs",
+            "Supplemental",
+            "Gear",
+            "Accessories",
+            "Replacement Parts",
+            "Parts Packs",
+            "Pick A Brick"
+        ]
+
+        excluded_keywords = [
+            "Connector Pegs",
+            "Replacement Parts",
+            "Spare Parts",
+            "Parts Pack",
+            "Service Pack",
+            "Bulk Bricks"
+        ]
+
+        theme_mask = self.df["theme_name"].isin(
+            excluded_themes
+        )
+
+        name_mask = self.df["name"].str.contains(
+            "|".join(excluded_keywords),
+            case=False,
+            na=False
+        )
+
+        self.valid_indices = np.flatnonzero(
+            ~(theme_mask | name_mask).to_numpy()
+        )
+
+        print("Total catalogue:", len(self.df))
+        print("Eligible sets:", len(self.valid_indices))
+        print("Excluded sets:",
+            len(self.df) - len(self.valid_indices))
+
         if not (
             len(self.df)
             == len(self.embeddings)
@@ -82,7 +121,7 @@ class AdaptiveRecommender:
     def get_unseen(self):
 
         return np.array([
-            i for i in range(len(self.df))
+            i for i in self.valid_indices
             if i not in self.seen
         ], dtype=int)
 

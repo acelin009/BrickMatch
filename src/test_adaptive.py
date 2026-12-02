@@ -24,11 +24,12 @@ plt.subplots_adjust(
 fig.suptitle(
     "BRICKMATCH",
     fontsize=25,
-    fontweight="bold"
+    fontweight="bold",
+    y=0.98
 )
 
 stats_text = fig.text(
-    0.5, 0.94, "",
+    0.5, 0.91, "",
     ha="center",
     fontsize=11
 )
