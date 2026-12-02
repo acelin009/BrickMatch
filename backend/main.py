@@ -1,0 +1,231 @@
+
+from pathlib import Path
+
+import pandas as pd
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from backend.schemas import (
+    FeedbackRequest,
+    SessionRequest
+)
+
+from backend.session_manager import session_manager
+
+
+app = FastAPI(
+    title="BrickMatch API",
+    description="AI-powered LEGO recommendation system",
+    version="1.0.0"
+)
+
+
+# Allow React frontend to communicate with FastAPI
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+
+# Serve downloaded LEGO images
+app.mount(
+    "/images",
+    StaticFiles(directory="data/images"),
+    name="images"
+)
+
+
+def get_engine(session_id):
+
+    engine = session_manager.get_session(
+        session_id
+    )
+
+    if engine is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found"
+        )
+
+    return engine
+
+
+def format_set(item):
+
+    if item is None:
+        return None
+
+    return {
+        "set_num": str(item["set_num"]),
+        "name": str(item["name"]),
+        "year": int(item["year"]),
+        "num_parts": int(item["num_parts"]),
+        "theme": str(item["theme_name"]),
+        "image_url": (
+            "/images/" +
+            Path(item["image_path"]).name
+        ),
+        "score": item.get("score"),
+        "strategy": item.get("strategy")
+    }
+
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "Welcome to BrickMatch API",
+        "status": "running"
+    }
+
+
+@app.get("/health")
+def health():
+
+    return {
+        "status": "healthy"
+    }
+
+
+@app.post("/session")
+def create_session():
+
+    session_id = session_manager.create_session()
+
+    return {
+        "session_id": session_id,
+        "message": "Session created successfully"
+    }
+
+
+@app.get("/recommend/{session_id}")
+def recommend(session_id: str):
+
+    engine = get_engine(session_id)
+
+    item = engine.next_set()
+
+    return {
+        "recommendation": format_set(item),
+        "stats": engine.get_stats()
+    }
+
+
+@app.post("/feedback")
+def feedback(request: FeedbackRequest):
+
+    engine = get_engine(request.session_id)
+
+    try:
+
+        engine.add_feedback(
+            request.set_num,
+            request.liked
+        )
+
+    except ValueError as error:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+    next_item = engine.next_set()
+
+    return {
+        "message": "Feedback recorded",
+        "recommendation": format_set(next_item),
+        "stats": engine.get_stats()
+    }
+
+
+@app.get("/stats/{session_id}")
+def stats(session_id: str):
+
+    engine = get_engine(session_id)
+
+    return engine.get_stats()
+
+
+@app.get("/top/{session_id}")
+def top_recommendations(
+    session_id: str,
+    limit: int = 10
+):
+
+    engine = get_engine(session_id)
+
+    limit = max(1, min(limit, 50))
+
+    recommendations = engine.recommend(
+        top_k=limit
+    )
+
+    return {
+        "recommendations": [
+            format_set(item)
+            for item in recommendations
+        ]
+    }
+
+
+@app.get("/likes/{session_id}")
+def liked_sets(session_id: str):
+
+    engine = get_engine(session_id)
+
+    liked_indices = [
+        idx
+        for idx, label in engine.feedback.items()
+        if label == 1
+    ]
+
+    return {
+        "liked_sets": [
+            format_set(
+                engine.df.iloc[idx].to_dict()
+            )
+            for idx in liked_indices
+        ]
+    }
+
+
+@app.post("/reset")
+def reset(request: SessionRequest):
+
+    engine = get_engine(request.session_id)
+
+    engine.reset()
+
+    return {
+        "message": "Preferences reset",
+        "stats": engine.get_stats()
+    }
+
+
+@app.delete("/session/{session_id}")
+def delete_session(session_id: str):
+
+    success = session_manager.delete_session(
+        session_id
+    )
+
+    if not success:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Session not found"
+        )
+
+    return {
+        "message": "Session deleted"
+    }
