@@ -22,7 +22,6 @@ class AdaptiveRecommender:
             "models/lego_faiss.index"
         )
 
-        # Exclude unwanted product categories
         excluded_themes = [
             "Service Packs",
             "Supplemental",
@@ -58,15 +57,19 @@ class AdaptiveRecommender:
 
         print("Total catalogue:", len(self.df))
         print("Eligible sets:", len(self.valid_indices))
-        print("Excluded sets:",
-            len(self.df) - len(self.valid_indices))
+        print(
+            "Excluded sets:",
+            len(self.df) - len(self.valid_indices)
+        )
 
         if not (
             len(self.df)
             == len(self.embeddings)
             == self.index.ntotal
         ):
-            raise ValueError("Catalogue and embeddings mismatch.")
+            raise ValueError(
+                "Catalogue and embeddings mismatch."
+            )
 
         self.id_to_index = {
             set_num: idx
@@ -210,7 +213,7 @@ class AdaptiveRecommender:
         if len(unseen) == 0:
             return None
 
-        # Explore new interests occasionally
+        # Occasionally explore new interests
         if (
             not self.feedback
             or np.random.random() < self.exploration_rate
@@ -227,9 +230,8 @@ class AdaptiveRecommender:
 
             item = self.recommend(top_k=1)[0]
 
-            idx = self.id_to_index[item["set_num"]]
-
-        self.seen.add(idx)
+        # Do not mark the set as seen here.
+        # Only mark it after receiving actual feedback.
 
         return item
 

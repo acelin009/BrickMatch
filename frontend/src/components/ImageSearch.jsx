@@ -6,37 +6,51 @@ import {
 } from "react";
 
 import {
+  Camera,
   UploadCloud,
-  ImagePlus,
-  Search,
   X,
-  LoaderCircle,
+  Search,
   AlertCircle
 } from "lucide-react";
 
-import {
-  searchByImage
-} from "../services/api";
+import { BrickIcon } from "./BrickIcons";
+import BrickLoader from "./BrickLoader";
+
+import { searchByImage } from "../services/api";
 
 
-export default function ImageSearch({
-  onResults
-}) {
+export default function ImageSearch({ onResults }) {
 
   const inputRef = useRef(null);
+  const mounted = useRef(false);
+  const busy = useRef(false);
 
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [completed, setCompleted] = useState(false);
+
+
+  useEffect(() => {
+
+    mounted.current = true;
+
+    return () => {
+      mounted.current = false;
+    };
+
+  }, []);
 
 
   useEffect(() => {
 
     if (!file) {
+
       setPreview("");
       return;
+
     }
 
     const url = URL.createObjectURL(file);
@@ -50,11 +64,12 @@ export default function ImageSearch({
   }, [file]);
 
 
-  const selectFile = (selectedFile) => {
+  const selectFile = selectedFile => {
 
-    if (!selectedFile || loading) return;
+    if (!selectedFile || busy.current) return;
 
     setError("");
+    setCompleted(false);
 
     const allowedTypes = [
       "image/jpeg",
@@ -64,55 +79,36 @@ export default function ImageSearch({
 
     if (!allowedTypes.includes(selectedFile.type)) {
 
-      setError(
-        "Please select a JPG, PNG or WebP image."
-      );
-
+      setError("Please select a JPG, PNG or WebP image.");
       return;
+
     }
 
     if (selectedFile.size > 10 * 1024 * 1024) {
 
-      setError(
-        "Your image must be smaller than 10 MB."
-      );
-
+      setError("Maximum image size is 10 MB.");
       return;
+
     }
 
     setFile(selectedFile);
-
     onResults([]);
-
-  };
-
-
-  const handleDrop = (event) => {
-
-    event.preventDefault();
-
-    setDragging(false);
-
-    if (loading) return;
-
-    selectFile(
-      event.dataTransfer.files[0]
-    );
 
   };
 
 
   const clearImage = () => {
 
+    if (busy.current) return;
+
     setFile(null);
     setError("");
+    setCompleted(false);
 
     onResults([]);
 
     if (inputRef.current) {
-
       inputRef.current.value = "";
-
     }
 
   };
@@ -120,21 +116,34 @@ export default function ImageSearch({
 
   const handleSearch = async () => {
 
-    if (!file || loading) return;
+    if (!file || busy.current) return;
+
+    busy.current = true;
 
     setLoading(true);
     setError("");
+    setCompleted(false);
+
+    onResults([]);
 
     try {
 
       const data = await searchByImage(file);
 
-      onResults(data.results);
+      if (!mounted.current) return;
 
-    } catch (error) {
+      onResults(data.results ?? []);
+      setCompleted(true);
 
-      const detail =
-        error.response?.data?.detail;
+      if (!data.results?.length) {
+        setError("No matching indexed LEGO sets were found.");
+      }
+
+    } catch (err) {
+
+      if (!mounted.current) return;
+
+      const detail = err.response?.data?.detail;
 
       setError(
         typeof detail === "string"
@@ -144,7 +153,11 @@ export default function ImageSearch({
 
     } finally {
 
-      setLoading(false);
+      busy.current = false;
+
+      if (mounted.current) {
+        setLoading(false);
+      }
 
     }
 
@@ -162,8 +175,10 @@ export default function ImageSearch({
         className="hidden"
         disabled={loading}
         onChange={event => {
+
           selectFile(event.target.files[0]);
           event.target.value = "";
+
         }}
       />
 
@@ -172,145 +187,164 @@ export default function ImageSearch({
 
         <div
           onDragOver={event => {
+
             event.preventDefault();
             setDragging(true);
-          }}
 
-          onDragLeave={() => {
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={event => {
+
+            event.preventDefault();
             setDragging(false);
+
+            selectFile(event.dataTransfer.files[0]);
+
           }}
-
-          onDrop={handleDrop}
-
-          className={`border-2 border-dashed
-                      rounded-3xl p-12
-                      text-center transition ${
+          className={`border-2 border-dashed rounded-md text-center p-10 sm:p-16 brick-pattern ${
             dragging
-              ? "border-yellow-500 bg-yellow-50"
-              : "border-gray-300 bg-white"
+              ? "border-[#006DB7] bg-[#E5F3FF]"
+              : "border-gray-300 bg-[#FFF5CC]"
           }`}
         >
 
-          <div className="w-20 h-20 mx-auto
-                          rounded-full bg-yellow-100
-                          flex items-center
-                          justify-center">
+          <div className="flex justify-center gap-2">
 
-            <UploadCloud
-              size={38}
-              className="text-yellow-700"
+            <BrickIcon
+              size={65}
+              color="#D01012"
+            />
+
+            <BrickIcon
+              size={65}
+              color="#006DB7"
+            />
+
+            <BrickIcon
+              size={65}
+              color="#00852B"
             />
 
           </div>
 
-          <h2 className="text-2xl font-black mt-6">
-            Drop your LEGO image here
+          <h2 className="text-3xl font-bold mt-6">
+
+            A picture is worth a thousand bricks.
+
           </h2>
 
-          <p className="text-gray-500 mt-3">
-            Find visually similar LEGO sets
-            using artificial intelligence.
+          <p className="text-gray-700 mt-4 max-w-xl mx-auto">
+
+            Upload a photograph of a LEGO set,
+            and our AI will discover visually
+            similar builds for you.
+
           </p>
 
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="inline-flex items-center gap-2
-                       bg-black text-white
-                       rounded-xl px-6 py-3
-                       font-semibold mt-6"
+            className="lego-button mt-8"
           >
 
-            <ImagePlus size={20} />
+            <UploadCloud size={22} />
 
-            Browse files
+            Upload your image
 
           </button>
 
-          <p className="text-xs text-gray-400 mt-4">
-            JPG, PNG or WebP · Maximum 10 MB
+          <p className="text-xs text-gray-600 mt-5">
+
+            Drag and drop or browse files.
+            JPG, PNG or WebP · Maximum 10 MB.
+
           </p>
 
         </div>
 
       ) : (
 
-        <div className="bg-white border
-                        border-gray-200
-                        rounded-3xl p-6">
+        <div className="border border-gray-200 rounded-md overflow-hidden">
 
-          <div className="flex justify-between
-                          items-center mb-5">
+          <div className="bg-[#FFCF00] p-5 flex items-center justify-between">
 
-            <h2 className="text-xl font-bold">
-              Your search image
-            </h2>
+            <div className="flex items-center gap-3">
+
+              <Camera size={24} />
+
+              <h2 className="font-bold text-xl">
+
+                Your search image
+
+              </h2>
+
+            </div>
 
             <button
               type="button"
               onClick={clearImage}
               disabled={loading}
               aria-label="Remove image"
-              className="bg-gray-100
-                         rounded-full p-3"
+              className="bg-white rounded-full p-2"
             >
 
-              <X size={20} />
+              <X size={22} />
 
             </button>
 
           </div>
 
-          <img
-            src={preview}
-            alt="Uploaded LEGO search"
-            className="w-full h-72
-                       object-contain rounded-xl"
-          />
+          <div className="p-6">
 
-          <p className="text-sm text-gray-500
-                        text-center mt-4">
+            <img
+              src={preview}
+              alt="Uploaded LEGO search image"
+              className="w-full h-72 object-contain"
+            />
 
-            {file.name}
+            <p className="text-center text-sm text-gray-500 mt-4">
 
-          </p>
+              {file.name}
 
-          <button
-            type="button"
-            onClick={handleSearch}
-            disabled={loading}
-            className="w-full flex items-center
-                       justify-center gap-3
-                       bg-yellow-400 rounded-xl
-                       px-6 py-4 font-bold mt-6"
-          >
+            </p>
 
             {loading ? (
 
-              <>
-
-                <LoaderCircle
-                  className="animate-spin"
-                  size={22}
-                />
-
-                Analyzing your image...
-
-              </>
+              <BrickLoader message="Analyzing your LEGO image..." />
 
             ) : (
 
-              <>
+              <div className="flex flex-wrap justify-center gap-4 mt-6">
 
-                <Search size={22} />
+                <button
+                  type="button"
+                  onClick={handleSearch}
+                  className="lego-button"
+                >
 
-                Find similar LEGO sets
+                  <Search size={20} />
 
-              </>
+                  {completed
+                    ? "Search again"
+                    : "Find similar LEGO sets"}
+
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  className="lego-button lego-button-blue"
+                >
+
+                  Change image
+
+                </button>
+
+              </div>
 
             )}
 
-          </button>
+          </div>
 
         </div>
 
@@ -319,10 +353,10 @@ export default function ImageSearch({
 
       {error && (
 
-        <div className="flex items-center gap-3
-                        bg-red-50 border
-                        border-red-200 text-red-700
-                        rounded-xl p-4 mt-4">
+        <div
+          role="alert"
+          className="flex items-center gap-3 bg-red-50 border border-red-200 text-red-700 p-4 mt-5 rounded-md"
+        >
 
           <AlertCircle size={20} />
 
@@ -333,15 +367,27 @@ export default function ImageSearch({
       )}
 
 
-      <p className="text-xs text-gray-500
-                    text-center mt-5">
+      <div className="bg-[#E5F3FF] border-l-4 border-[#006DB7] p-5 mt-6">
 
-        Powered by OpenAI CLIP and FAISS
-        visual similarity search.
+        <h3 className="font-bold text-[#006DB7]">
 
-      </p>
+          How visual search works
+
+        </h3>
+
+        <p className="text-sm text-gray-700 mt-2">
+
+          OpenAI CLIP converts your image into
+          a numerical representation. FAISS
+          compares it with indexed LEGO sets
+          to find the closest visual matches.
+
+        </p>
+
+      </div>
 
     </section>
 
   );
+
 }

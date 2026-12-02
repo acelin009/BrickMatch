@@ -1,21 +1,34 @@
 
-import { useState, useEffect } from "react";
-import ImageSearch from "./ImageSearch";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useRef
+} from "react";
+
 import {
   Search,
   Sparkles,
-  Blocks,
+  Camera,
   Calendar,
   SlidersHorizontal,
-  LoaderCircle,
   X,
   ExternalLink,
-  ArrowRight,
-  Heart,
-  ImagePlus
+  ChevronRight,
+  Heart
 } from "lucide-react";
 
 import {
+  BrickIcon,
+  BrickHeart,
+  BrickSearch
+} from "./BrickIcons";
+
+import BrickLoader from "./BrickLoader";
+import ImageSearch from "./ImageSearch";
+
+import {
+  resolveImage,
   searchSets,
   semanticSearch,
   getSimilarSets,
@@ -26,70 +39,176 @@ import {
 } from "../services/api";
 
 
-function SetCard({ item, onSelect }) {
+function ProductImage({ item, className = "" }) {
+
+  const [failed, setFailed] = useState(false);
+
+  const url = resolveImage(item?.image_url);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [url]);
+
+  if (!url || failed) {
+
+    return (
+
+      <div className="w-full h-full flex items-center justify-center">
+
+        <BrickIcon size={80} color="#FFCF00" />
+
+      </div>
+
+    );
+
+  }
 
   return (
-    <button
-      onClick={() => onSelect(item)}
-      className="bg-white border border-gray-200
-                 rounded-2xl p-4 text-left
-                 hover:shadow-xl hover:-translate-y-1
-                 transition-all w-full"
-    >
 
-      <div className="h-44 flex items-center
-                      justify-center">
+    <img
+      src={url}
+      alt={item.name}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={className}
+    />
 
-        <img
-          src={item.image_url}
-          alt={item.name}
-          loading="lazy"
-          className="max-h-full max-w-full
-                     object-contain"
+  );
+
+}
+
+
+function SetCard({
+  item,
+  saved,
+  saving,
+  canSave,
+  onSelect,
+  onSave
+}) {
+
+  return (
+
+    <article className="lego-product-card flex flex-col overflow-hidden">
+
+      <div className="flex items-start justify-between gap-3 p-4">
+
+        <span className="bg-[#FFCF00] text-xs font-bold px-3 py-2">
+
+          {item.theme || "LEGO"}
+
+        </span>
+
+        <button
+          type="button"
+          disabled={saving || !canSave}
+          onClick={() => onSave(item)}
+          aria-label={saved ? "Remove bookmark" : "Save set"}
+          aria-pressed={saved}
+          className="p-2 hover:bg-gray-100 rounded-full"
+        >
+
+          {saved ? (
+
+            <BrickHeart size={28} />
+
+          ) : (
+
+            <Heart size={26} className="text-[#006DB7]" />
+
+          )}
+
+        </button>
+
+      </div>
+
+
+      <button
+        type="button"
+        onClick={() => onSelect(item)}
+        className="h-56 p-5 flex items-center justify-center"
+      >
+
+        <ProductImage
+          item={item}
+          className="max-w-full max-h-full object-contain"
         />
 
-      </div>
+      </button>
 
-      <p className="text-xs text-gray-400 mt-4">
-        #{item.set_num}
-      </p>
 
-      <h2 className="font-bold text-lg mt-1">
-        {item.name}
-      </h2>
+      <div className="grid grid-cols-2 border-y border-gray-200 py-4">
 
-      <p className="text-sm text-gray-500 mt-1">
-        {item.theme}
-      </p>
+        <div className="text-center border-r border-gray-200">
 
-      <div className="flex flex-wrap gap-3
-                      text-xs text-gray-500 mt-4">
+          <BrickIcon size={30} className="mx-auto" />
 
-        <span className="flex items-center gap-1">
-          <Blocks size={14} />
-          {item.num_parts} pieces
-        </span>
+          <p className="font-bold mt-2">
 
-        <span className="flex items-center gap-1">
-          <Calendar size={14} />
-          {item.year}
-        </span>
+            {Number(item.num_parts ?? 0).toLocaleString()}
 
-      </div>
+          </p>
 
-      <div className="flex justify-between items-center
-                      border-t border-gray-100 mt-4 pt-3">
+          <p className="text-xs text-gray-500">Pieces</p>
 
-        <span className="text-xs font-semibold">
-          View set
-        </span>
+        </div>
 
-        <ArrowRight size={16} />
+        <div className="text-center">
+
+          <Calendar
+            size={28}
+            className="mx-auto text-[#006DB7]"
+          />
+
+          <p className="font-bold mt-2">
+
+            {item.year ?? "—"}
+
+          </p>
+
+          <p className="text-xs text-gray-500">Released</p>
+
+        </div>
 
       </div>
 
-    </button>
+
+      <div className="p-5 flex flex-col flex-1">
+
+        <p className="text-xs text-gray-500">
+
+          Set #{item.set_num}
+
+        </p>
+
+        <h2 className="font-bold text-lg mt-2">
+
+          {item.name}
+
+        </h2>
+
+        <div className="mt-auto pt-5">
+
+          <button
+            type="button"
+            onClick={() => onSelect(item)}
+            className="lego-button w-full"
+          >
+
+            View set
+
+            <ChevronRight size={18} />
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </article>
+
   );
+
 }
 
 
@@ -102,14 +221,18 @@ export default function Explore({
 
   const [query, setQuery] = useState(initialQuery);
   const [mode, setMode] = useState(initialMode);
+
   const [results, setResults] = useState([]);
   const [themes, setThemes] = useState([]);
 
   const [theme, setTheme] = useState("");
   const [minYear, setMinYear] = useState("");
+  const [maxYear, setMaxYear] = useState("");
   const [minParts, setMinParts] = useState("");
+  const [maxParts, setMaxParts] = useState("");
 
   const [showFilters, setShowFilters] = useState(false);
+  const [sortBy, setSortBy] = useState("relevance");
 
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
@@ -117,32 +240,77 @@ export default function Explore({
 
   const [selected, setSelected] = useState(null);
   const [similar, setSimilar] = useState([]);
-  const [similarLoading, setSimilarLoading] =
-    useState(false);
+  const [similarLoading, setSimilarLoading] = useState(false);
+  const [similarError, setSimilarError] = useState("");
 
   const [savedSets, setSavedSets] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [collectionReady, setCollectionReady] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
 
+  const searchRequest = useRef(0);
+  const similarRequest = useRef(0);
+  const saveBusy = useRef(false);
+  const modeRef = useRef(initialMode);
+
+
+  // Load themes
+
   useEffect(() => {
+
+    let active = true;
 
     getThemes()
-      .then(data => setThemes(data.themes))
+
+      .then(data => {
+
+        if (active) {
+          setThemes(data.themes ?? []);
+        }
+
+      })
+
       .catch(console.error);
 
+    return () => {
+      active = false;
+    };
+
   }, []);
+
+
+  // Load saved bookmarks
+
   useEffect(() => {
+
     if (!sessionId) return;
 
     let active = true;
 
+    setCollectionReady(false);
+
     getCollection(sessionId)
+
       .then(data => {
+
         if (active) {
-          setSavedSets(data.saved_numbers);
+
+          setSavedSets(data.saved_numbers ?? []);
+          setCollectionReady(true);
+
         }
+
       })
-      .catch(console.error);
+
+      .catch(err => {
+
+        console.error(err);
+
+        if (active) {
+          setSaveMessage("Unable to load saved sets.");
+        }
+
+      });
 
     return () => {
       active = false;
@@ -150,33 +318,55 @@ export default function Explore({
 
   }, [sessionId]);
 
+
+  // Load initial catalogue results
+
   useEffect(() => {
 
-    if (!initialQuery || initialMode !== "keyword") {
-      return;
-    }
+    if (initialMode !== "keyword") return;
 
     let active = true;
 
+    const requestId = ++searchRequest.current;
+
     setLoading(true);
     setSearched(true);
-    setError("");
 
     searchSets(initialQuery, { limit: 60 })
+
       .then(data => {
-        if (active) {
-          setResults(data.results);
+
+        if (
+          active &&
+          requestId === searchRequest.current
+        ) {
+          setResults(data.results ?? []);
         }
+
       })
-      .catch(() => {
-        if (active) {
+
+      .catch(err => {
+
+        console.error(err);
+
+        if (
+          active &&
+          requestId === searchRequest.current
+        ) {
           setError("Unable to load LEGO sets.");
         }
+
       })
+
       .finally(() => {
-        if (active) {
+
+        if (
+          active &&
+          requestId === searchRequest.current
+        ) {
           setLoading(false);
         }
+
       });
 
     return () => {
@@ -185,90 +375,283 @@ export default function Explore({
 
   }, [initialQuery, initialMode]);
 
-  const handleSearch = async (event) => {
 
-    event?.preventDefault();
+  // Modal keyboard and scroll behavior
 
-    setLoading(true);
-    setError("");
-    setSearched(true);
+  useEffect(() => {
 
-    try {
+    if (!selected) return;
 
-      let data;
+    const handleEscape = event => {
 
-      if (mode === "semantic") {
+      if (event.key === "Escape") {
 
-        data = await semanticSearch(query);
-
-      } else {
-
-        data = await searchSets(query, {
-          theme: theme || undefined,
-          min_year: minYear || undefined,
-          min_parts: minParts || undefined,
-          limit: 60
-        });
+        similarRequest.current += 1;
+        setSelected(null);
 
       }
 
-      setResults(data.results);
+    };
 
-    } catch {
+    const previousOverflow = document.body.style.overflow;
 
-      setResults([]);
-      setError("Search failed. Please try again.");
+    document.body.style.overflow = "hidden";
 
-    } finally {
+    window.addEventListener("keydown", handleEscape);
 
-      setLoading(false);
+    return () => {
 
-    }
+      document.body.style.overflow = previousOverflow;
+
+      window.removeEventListener(
+        "keydown",
+        handleEscape
+      );
+
+    };
+
+  }, [selected]);
+
+
+  const changeMode = nextMode => {
+
+    if (nextMode === mode) return;
+
+    searchRequest.current += 1;
+
+    modeRef.current = nextMode;
+
+    setMode(nextMode);
+    setResults([]);
+    setSearched(false);
+    setLoading(false);
+    setError("");
+    setSortBy("relevance");
+
   };
 
 
+  // Keyword and semantic search
 
-  const openSet = async (item) => {
+  const handleSearch = async (
+    event,
+    overrideQuery,
+    clear = false
+  ) => {
 
-    setSaveMessage("");
-    setSelected(item);
-    setSimilar([]);
-    setSimilarLoading(true);
+    event?.preventDefault();
+
+    const searchQuery = overrideQuery ?? query;
+
+    if (mode === "semantic" && !searchQuery.trim()) {
+      return;
+    }
+
+    if (
+      !clear &&
+      mode === "keyword" &&
+      minYear &&
+      maxYear &&
+      Number(minYear) > Number(maxYear)
+    ) {
+
+      setError("Minimum year cannot exceed maximum year.");
+      return;
+
+    }
+
+    if (
+      !clear &&
+      mode === "keyword" &&
+      minParts &&
+      maxParts &&
+      Number(minParts) > Number(maxParts)
+    ) {
+
+      setError("Minimum pieces cannot exceed maximum pieces.");
+      return;
+
+    }
+
+    const requestId = ++searchRequest.current;
+
+    setLoading(true);
+    setSearched(true);
+    setError("");
+    setResults([]);
 
     try {
 
-      const data = await getSimilarSets(
-        item.set_num
-      );
+      const data = mode === "semantic"
 
-      setSimilar(data.results);
+        ? await semanticSearch(searchQuery)
 
-    } catch {
+        : await searchSets(searchQuery, {
 
-      setSimilar([]);
+            theme: clear ? undefined : theme || undefined,
+
+            min_year: clear ? undefined : minYear || undefined,
+
+            max_year: clear ? undefined : maxYear || undefined,
+
+            min_parts: clear ? undefined : minParts || undefined,
+
+            max_parts: clear ? undefined : maxParts || undefined,
+
+            limit: 60
+
+          });
+
+      if (requestId === searchRequest.current) {
+
+        setResults(data.results ?? []);
+
+      }
+
+    } catch (err) {
+
+      console.error("Search error:", err);
+
+      if (requestId === searchRequest.current) {
+
+        const detail = err.response?.data?.detail;
+
+        setError(
+          typeof detail === "string"
+            ? detail
+            : "Search failed. Please try again."
+        );
+
+      }
 
     } finally {
 
-      setSimilarLoading(false);
+      if (requestId === searchRequest.current) {
+        setLoading(false);
+      }
 
     }
+
   };
 
 
-  const toggleSave = async (item) => {
+  // Sort returned products
 
-    if (!sessionId || saving) return;
+  const sortedResults = useMemo(() => {
+
+    const items = [...results];
+
+    switch (sortBy) {
+
+      case "name":
+
+        return items.sort(
+          (a, b) => String(a.name).localeCompare(String(b.name))
+        );
+
+      case "newest":
+
+        return items.sort(
+          (a, b) => Number(b.year) - Number(a.year)
+        );
+
+      case "oldest":
+
+        return items.sort(
+          (a, b) => Number(a.year) - Number(b.year)
+        );
+
+      case "pieces-high":
+
+        return items.sort(
+          (a, b) => Number(b.num_parts) - Number(a.num_parts)
+        );
+
+      case "pieces-low":
+
+        return items.sort(
+          (a, b) => Number(a.num_parts) - Number(b.num_parts)
+        );
+
+      default:
+
+        return items;
+
+    }
+
+  }, [results, sortBy]);
+
+
+  // Open product details
+
+  const openSet = async item => {
+
+    const requestId = ++similarRequest.current;
+
+    setSelected(item);
+    setSimilar([]);
+    setSimilarError("");
+    setSimilarLoading(true);
+    setSaveMessage("");
+
+    try {
+
+      const data = await getSimilarSets(item.set_num);
+
+      if (requestId === similarRequest.current) {
+        setSimilar(data.results ?? []);
+      }
+
+    } catch (err) {
+
+      console.error(err);
+
+      if (requestId === similarRequest.current) {
+        setSimilarError("Unable to load similar sets.");
+      }
+
+    } finally {
+
+      if (requestId === similarRequest.current) {
+        setSimilarLoading(false);
+      }
+
+    }
+
+  };
+
+
+  const closeSet = () => {
+
+    similarRequest.current += 1;
+
+    setSelected(null);
+    setSimilar([]);
+    setSaveMessage("");
+
+  };
+
+
+  // Wishlist actions
+
+  const toggleSave = async item => {
+
+    if (
+      !sessionId ||
+      !collectionReady ||
+      saveBusy.current
+    ) {
+      return;
+    }
+
+    saveBusy.current = true;
 
     setSaving(true);
     setSaveMessage("");
 
     try {
 
-      const alreadySaved = savedSets.includes(
-        item.set_num
-      );
-
-      if (alreadySaved) {
+      if (savedSets.includes(item.set_num)) {
 
         await removeSavedSet(
           sessionId,
@@ -276,14 +659,10 @@ export default function Explore({
         );
 
         setSavedSets(previous =>
-          previous.filter(
-            id => id !== item.set_num
-          )
+          previous.filter(id => id !== item.set_num)
         );
 
-        setSaveMessage(
-          "Removed from saved sets."
-        );
+        setSaveMessage("Bookmark removed.");
 
       } else {
 
@@ -293,8 +672,7 @@ export default function Explore({
         );
 
         setSavedSets(previous => [
-          ...previous,
-          item.set_num
+          ...new Set([...previous, item.set_num])
         ]);
 
         if (data.stats) {
@@ -309,504 +687,815 @@ export default function Explore({
 
       }
 
-    } catch {
+    } catch (err) {
 
-      setSaveMessage(
-        "Unable to update collection."
-      );
+      console.error(err);
+
+      setSaveMessage("Unable to update collection.");
 
     } finally {
 
+      saveBusy.current = false;
       setSaving(false);
 
     }
+
   };
+
+
+  const clearFilters = () => {
+
+    setTheme("");
+    setMinYear("");
+    setMaxYear("");
+    setMinParts("");
+    setMaxParts("");
+
+    handleSearch(null, query, true);
+
+  };
+
+
+  const modes = [
+
+    {
+      id: "keyword",
+      title: "Catalogue Search",
+      description: "Name, theme or set number",
+      icon: BrickSearch,
+      color: "#FFF5CC"
+    },
+
+    {
+      id: "semantic",
+      title: "AI Search",
+      description: "Describe your ideal build",
+      icon: Sparkles,
+      color: "#E5F3FF"
+    },
+
+    {
+      id: "image",
+      title: "Image Search",
+      description: "Search with a photograph",
+      icon: Camera,
+      color: "#FDE8E8"
+    }
+
+  ];
+
+
+  const canSave = Boolean(sessionId && collectionReady);
 
 
   return (
 
-    <main className="max-w-7xl mx-auto px-5 py-10">
+    <main className="bg-white">
 
-      <p className="text-xs font-bold uppercase
-                    tracking-widest text-gray-500">
-        Discover the catalogue
-      </p>
+      {/* Page banner */}
 
-      <h1 className="text-5xl font-black
-                     tracking-tighter mt-3">
-        Explore.
-      </h1>
+      <section className="bg-[#006DB7] text-white brick-pattern">
 
-      <p className="text-gray-500 mt-2 mb-8">
-        Find the LEGO set you've been looking for.
-      </p>
+        <div className="max-w-7xl mx-auto px-6 py-12 flex items-center justify-between gap-6">
 
+          <div>
 
-      {/* Search mode */}
+            <p className="text-xs font-bold tracking-widest">
 
-      <div className="flex flex-wrap gap-3 mb-5">
+              A WORLD OF POSSIBILITIES
 
-        <button
-          onClick={() => {
-            setMode("keyword");
-            setResults([]);
-            setSearched(false);
-            setError("");
-          }}
-          disabled={loading}
-        >
-          <Search size={18} />
-          Catalogue Search
-        </button>
+            </p>
 
-        <button
-          onClick={() => {
-            setMode("semantic");
-            setResults([]);
-            setSearched(false);
-            setError("");
-          }}
-          disabled={loading}
-          className={`flex items-center gap-2
-                      px-5 py-3 rounded-xl
-                      font-semibold transition ${
-            mode === "semantic"
-              ? "bg-yellow-400 text-black"
-              : "bg-white border border-gray-200"
-          }`}
-        >
-          <Sparkles size={18} />
-          AI Search
-        </button>
+            <h1 className="text-4xl sm:text-5xl font-bold mt-4">
 
-        <button
-          onClick={() => {
-            setMode("image");
-            setResults([]);
-            setSearched(false);
-            setError("");
-          }}
-          disabled={loading}
-          className={`flex items-center gap-2
-                      px-5 py-3 rounded-xl
-                      font-semibold transition ${
-            mode === "image"
-              ? "bg-yellow-400 text-black"
-              : "bg-white border border-gray-200"
-          }`}
-        >
-          <ImagePlus size={18} />
-          Image Search
-        </button>
+              Explore LEGO sets.
 
-      </div>
+            </h1>
+
+            <p className="text-blue-100 mt-4">
+
+              Find something extraordinary to build.
+
+            </p>
+
+          </div>
+
+          <div className="hidden sm:block">
+
+            <BrickIcon size={110} color="#FFCF00" />
+
+          </div>
+
+        </div>
+
+      </section>
 
 
-      {/* Search bar */}
-      {mode !== "image" && (
-        <form
-          onSubmit={handleSearch}
-          className="flex flex-wrap gap-3"
-        >
-        
-        <div className="flex-1 min-w-60 flex items-center
-                        gap-3 bg-white border
-                        border-gray-200 rounded-2xl px-5">
+      <section className="max-w-7xl mx-auto px-5 py-10">
 
-          <Search size={22} className="text-gray-400" />
+        {/* Search modes */}
 
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder={
-              mode === "keyword"
-                ? "Search name, theme or set number..."
-                : "Describe your ideal LEGO set..."
-            }
-            className="w-full py-5 outline-none
-                       bg-transparent"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
 
-          {query && (
+          {modes.map(({
+            id,
+            title,
+            description,
+            icon: Icon,
+            color
+          }) => (
+
             <button
+              key={id}
               type="button"
-              onClick={() => setQuery("")}
-            >
-              <X size={18} />
-            </button>
-          )}
-
-        </div>
-
-        {mode === "keyword" && (
-
-          <button
-            type="button"
-            onClick={() => setShowFilters(!showFilters)}
-            className="bg-white border border-gray-200
-                       rounded-2xl px-5"
-          >
-            <SlidersHorizontal size={22} />
-          </button>
-
-        )}
-
-        <button
-          type="submit"
-          disabled={
-            loading ||
-            (mode === "semantic" && !query.trim())
-          }
-          className="bg-black text-white rounded-2xl
-                     px-8 py-4 font-bold"
-        >
-          Search
-        </button>
-
-      </form>
-      )}
-
-
-      {mode === "image" && (
-
-        <ImageSearch
-
-          onResults={(items) => {
-
-            setResults(items);
-
-            setSearched(items.length > 0);
-
-            setError("");
-
-          }}
-
-        />
-
-      )}
-
-      {/* Filters */}
-
-      {showFilters && mode === "keyword" && (
-
-        <div className="grid grid-cols-1 sm:grid-cols-3
-                        gap-4 bg-white border
-                        border-gray-200 rounded-2xl
-                        p-5 mt-4">
-
-          <div>
-
-            <label className="text-sm font-semibold">
-              Theme
-            </label>
-
-            <select
-              value={theme}
-              onChange={e => setTheme(e.target.value)}
-              className="w-full border border-gray-200
-                         rounded-xl p-3 mt-2"
+              onClick={() => changeMode(id)}
+              aria-pressed={mode === id}
+              style={{ backgroundColor: color }}
+              className={`text-left p-5 rounded-md border-2 ${
+                mode === id
+                  ? "border-[#006DB7]"
+                  : "border-transparent hover:border-gray-300"
+              }`}
             >
 
-              <option value="">All themes</option>
+              <Icon size={36} />
 
-              {themes.map(t => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
+              <h2 className="font-bold text-lg mt-3">
 
-            </select>
+                {title}
 
-          </div>
-
-          <div>
-
-            <label className="text-sm font-semibold">
-              Released after
-            </label>
-
-            <input
-              type="number"
-              value={minYear}
-              onChange={e => setMinYear(e.target.value)}
-              placeholder="2010"
-              className="w-full border border-gray-200
-                         rounded-xl p-3 mt-2"
-            />
-
-          </div>
-
-          <div>
-
-            <label className="text-sm font-semibold">
-              Minimum pieces
-            </label>
-
-            <input
-              type="number"
-              min="0"
-              value={minParts}
-              onChange={e => setMinParts(e.target.value)}
-              placeholder="500"
-              className="w-full border border-gray-200
-                         rounded-xl p-3 mt-2"
-            />
-
-          </div>
-
-        </div>
-
-      )}
-
-
-      {/* Suggested searches */}
-      {mode !== "image" && (
-      <div className="flex flex-wrap gap-2 mt-5">
-
-        {[
-          "Oscar Piastri",
-          "Formula 1",
-          "Ferrari",
-          "Helmet",
-          "Botanical",
-          "Star Wars"
-        ].map(term => (
-
-          <button
-            key={term}
-            onClick={() => setQuery(term)}
-            className="bg-white border border-gray-200
-                       rounded-full px-4 py-2
-                       text-sm hover:bg-yellow-100"
-          >
-            {term}
-          </button>
-
-        ))}
-
-      </div>
-      )}
-
-      {mode === "semantic" && (
-
-        <div className="bg-yellow-50 border
-                        border-yellow-200 rounded-xl
-                        p-4 mt-5 text-sm">
-
-          <Sparkles size={17} className="inline mr-2" />
-
-          AI Search uses CLIP to match your description
-          against indexed LEGO images.
-
-        </div>
-
-      )}
-
-
-      {/* Results */}
-
-      {loading ? (
-
-        <div className="flex flex-col items-center
-                        justify-center py-24 gap-4">
-
-          <LoaderCircle
-            size={36}
-            className="animate-spin"
-          />
-
-          <p className="text-gray-500">
-            Searching LEGO sets...
-          </p>
-
-        </div>
-
-      ) : error ? (
-
-        <p className="text-red-500 mt-8">
-          {error}
-        </p>
-
-      ) : (
-
-        <section className="mt-10">
-
-          {searched && (
-
-            <h2 className="font-bold text-xl mb-5">
-              {results.length} results returned
-            </h2>
-
-          )}
-
-          {searched && results.length === 0 && (
-
-            <div className="bg-white rounded-2xl
-                            border p-12 text-center">
-
-              <Search
-                size={40}
-                className="mx-auto text-gray-300"
-              />
-
-              <h2 className="font-bold mt-4">
-                No matching LEGO sets
               </h2>
 
-              <p className="text-gray-500 mt-2">
-                Try another name or set number.
+              <p className="text-xs text-gray-600 mt-2">
+
+                {description}
+
               </p>
+
+            </button>
+
+          ))}
+
+        </div>
+
+
+        {/* Text search */}
+
+        {mode !== "image" && (
+
+          <form
+            onSubmit={handleSearch}
+            className="flex flex-wrap gap-3"
+          >
+
+            <div className="flex-1 min-w-[220px] flex items-center gap-3 border border-gray-300 rounded-md px-4">
+
+              <Search size={22} className="text-gray-500" />
+
+              <input
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder={
+                  mode === "keyword"
+                    ? "Search name, theme or set number..."
+                    : "Describe your ideal LEGO set..."
+                }
+                className="w-full py-4 outline-none bg-transparent"
+              />
+
+              {query && (
+
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                >
+
+                  <X size={20} />
+
+                </button>
+
+              )}
 
             </div>
 
-          )}
+            <button
+              type="submit"
+              disabled={
+                loading ||
+                (mode === "semantic" && !query.trim())
+              }
+              className="lego-button"
+            >
 
-          <div className="grid grid-cols-1 sm:grid-cols-2
-                          lg:grid-cols-3 xl:grid-cols-4
-                          gap-5">
+              Search
 
-            {results.map(item => (
+            </button>
 
-              <SetCard
-                key={item.set_num}
-                item={item}
-                onSelect={openSet}
-              />
+          </form>
+
+        )}
+
+
+        {/* Image search */}
+
+        {mode === "image" && (
+
+          <ImageSearch
+            onResults={items => {
+
+              if (modeRef.current !== "image") return;
+
+              setResults(items ?? []);
+              setSearched(Boolean(items?.length));
+              setError("");
+
+            }}
+          />
+
+        )}
+
+
+        {/* Search suggestions */}
+
+        {mode !== "image" && (
+
+          <div className="flex flex-wrap gap-2 mt-5">
+
+            {[
+              "Oscar Piastri",
+              "Formula 1",
+              "Ferrari",
+              "Helmet",
+              "Botanical",
+              "Star Wars"
+            ].map(term => (
+
+              <button
+                key={term}
+                type="button"
+                disabled={loading}
+                onClick={() => {
+
+                  setQuery(term);
+                  handleSearch(null, term);
+
+                }}
+                className="border border-gray-300 rounded-full px-4 py-2 text-sm hover:bg-[#FFCF00]"
+              >
+
+                {term}
+
+              </button>
 
             ))}
 
           </div>
 
-        </section>
-
-      )}
+        )}
 
 
-      {/* Set details modal */}
+        {mode === "semantic" && (
 
-      {selected && (
+          <div className="bg-[#E5F3FF] border-l-4 border-[#006DB7] p-5 mt-6">
 
-        <div
-          className="fixed inset-0 z-50 bg-black/50
-                     flex items-center justify-center p-5"
-          onClick={() => setSelected(null)}
-        >
+            <div className="flex items-center gap-2 font-bold text-[#006DB7]">
 
-          <div
-            className="bg-white rounded-3xl max-w-4xl
-                       w-full max-h-[90vh] overflow-y-auto
-                       p-6 sm:p-8"
-            onClick={e => e.stopPropagation()}
+              <Sparkles size={20} />
+
+              Powered by CLIP
+
+            </div>
+
+            <p className="text-sm text-gray-700 mt-2">
+
+              Describe a build in your own words.
+              BrickMatch compares your description
+              with indexed LEGO images.
+
+            </p>
+
+          </div>
+
+        )}
+
+
+        {/* Filters and sorting */}
+
+        <div className="flex flex-wrap items-center justify-between gap-4 mt-8">
+
+          {mode === "keyword" ? (
+
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
+              className="flex items-center gap-3 border border-gray-300 rounded-md px-5 py-3 font-bold"
+            >
+
+              <SlidersHorizontal size={20} />
+
+              {showFilters ? "Hide filters" : "Filters"}
+
+            </button>
+
+          ) : <div />}
+
+          <select
+            value={sortBy}
+            aria-label="Sort search results"
+            onChange={e => setSortBy(e.target.value)}
+            className="border border-gray-300 rounded-md px-4 py-3 bg-white text-sm"
           >
 
-            <div className="flex justify-end">
+            <option value="relevance">Sort: Relevance</option>
+            <option value="name">Name: A to Z</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="pieces-high">Most pieces</option>
+            <option value="pieces-low">Fewest pieces</option>
+
+          </select>
+
+        </div>
+
+
+        {showFilters && mode === "keyword" && (
+
+          <div className="bg-[#F5F5F5] border border-gray-200 rounded-md p-6 mt-4">
+
+            <h2 className="font-bold text-xl mb-5">
+
+              Refine your search
+
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+
+              <label className="text-sm font-bold">
+
+                Theme
+
+                <select
+                  value={theme}
+                  onChange={e => setTheme(e.target.value)}
+                  className="w-full bg-white border border-gray-300 rounded-md p-3 mt-2 font-normal"
+                >
+
+                  <option value="">All themes</option>
+
+                  {themes.map(value => (
+
+                    <option key={value} value={value}>
+
+                      {value}
+
+                    </option>
+
+                  ))}
+
+                </select>
+
+              </label>
+
+              {[
+                ["Minimum year", minYear, setMinYear],
+                ["Maximum year", maxYear, setMaxYear],
+                ["Minimum pieces", minParts, setMinParts],
+                ["Maximum pieces", maxParts, setMaxParts]
+              ].map(([label, value, setter]) => (
+
+                <label
+                  key={label}
+                  className="text-sm font-bold"
+                >
+
+                  {label}
+
+                  <input
+                    type="number"
+                    min="0"
+                    value={value}
+                    onChange={e => setter(e.target.value)}
+                    className="w-full bg-white border border-gray-300 rounded-md p-3 mt-2 font-normal"
+                  />
+
+                </label>
+
+              ))}
+
+            </div>
+
+            <div className="flex flex-wrap gap-3 mt-6">
 
               <button
-                onClick={() => setSelected(null)}
-                className="bg-gray-100 rounded-full p-3"
+                type="button"
+                onClick={() => handleSearch()}
+                disabled={loading}
+                className="lego-button"
               >
-                <X size={22} />
+
+                Apply filters
+
+              </button>
+
+              <button
+                type="button"
+                onClick={clearFilters}
+                disabled={loading}
+                className="border border-gray-300 bg-white rounded-md px-5 py-3 font-bold"
+              >
+
+                Clear filters
+
               </button>
 
             </div>
 
-            <img
-              src={selected.image_url}
-              alt={selected.name}
-              className="w-full h-72 object-contain"
-            />
+          </div>
 
-            <p className="text-sm text-gray-400 mt-5">
-              #{selected.set_num}
-            </p>
+        )}
 
-            <h2 className="text-3xl font-black mt-2">
-              {selected.name}
-            </h2>
 
-            <p className="text-gray-500 mt-3">
-              {selected.theme} · {selected.year} ·{" "}
-              {selected.num_parts} pieces
-            </p>
+        {/* Save notification */}
 
-            <a
-              href={`https://rebrickable.com/sets/${selected.set_num}/`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2
-                         bg-black text-white rounded-xl
-                         px-5 py-3 mt-5 font-semibold"
-            >
-              View on Rebrickable
-              <ExternalLink size={16} />
-            </a>
+        {saveMessage && !selected && (
+
+          <div
+            role="status"
+            className="bg-gray-100 border-l-4 border-[#006DB7] p-4 mt-5 flex justify-between items-center"
+          >
+
+            <span>{saveMessage}</span>
 
             <button
-              onClick={() => toggleSave(selected)}
-              disabled={saving || !sessionId}
-              className={`inline-flex items-center gap-2
-                          rounded-xl px-5 py-3 mt-5 ml-2
-                          font-semibold transition ${
-                savedSets.includes(selected.set_num)
-                  ? "bg-green-100 text-green-700"
-                  : "bg-green-500 text-white"
-              }`}
+              onClick={() => setSaveMessage("")}
+              aria-label="Dismiss notification"
             >
-              <Heart
-                size={18}
-                fill={
-                  savedSets.includes(selected.set_num)
-                    ? "currentColor"
-                    : "none"
-                }
-              />
 
-              {saving
-                ? "Updating..."
-                : savedSets.includes(selected.set_num)
-                  ? "Remove saved set"
-                  : "Save to collection"}
+              <X size={18} />
 
             </button>
 
-            {saveMessage && (
-              <p className="text-sm text-gray-600 mt-3">
-                {saveMessage}
-              </p>
-            )}
+          </div>
 
-            <h3 className="text-2xl font-black mt-10 mb-5">
-              Visually similar sets
-            </h3>
+        )}
 
-            {similarLoading ? (
 
-              <LoaderCircle className="animate-spin" />
+        {/* Results */}
 
-            ) : similar.length === 0 ? (
+        {loading ? (
 
-              <p className="text-gray-500">
-                This set may not have a CLIP embedding yet.
-              </p>
+          <BrickLoader message="Finding matching LEGO sets..." />
 
-            ) : (
+        ) : error ? (
 
-              <div className="grid grid-cols-1 sm:grid-cols-2
-                              lg:grid-cols-3 gap-4">
+          <div
+            role="alert"
+            className="bg-red-50 border border-red-200 text-red-700 p-5 mt-8 rounded-md"
+          >
 
-                {similar.map(item => (
+            {error}
 
-                  <SetCard
-                    key={item.set_num}
-                    item={item}
-                    onSelect={openSet}
-                  />
+          </div>
 
-                ))}
+        ) : (
+
+          <section className="mt-10">
+
+            {searched && (
+
+              <div className="flex justify-between items-center gap-4 mb-6">
+
+                <h2 className="text-2xl font-bold">
+
+                  Search results
+
+                </h2>
+
+                <p className="text-sm text-gray-500">
+
+                  {results.length} sets returned
+
+                </p>
 
               </div>
 
             )}
+
+
+            {!searched && mode !== "image" && (
+
+              <div className="bg-gray-100 text-center p-12 rounded-md">
+
+                <div className="flex justify-center">
+
+                  <BrickSearch size={85} />
+
+                </div>
+
+                <h2 className="text-2xl font-bold mt-5">
+
+                  Find your next favorite build.
+
+                </h2>
+
+                <p className="text-gray-600 mt-3">
+
+                  Search by name, theme or set number,
+                  or describe your ideal LEGO set.
+
+                </p>
+
+              </div>
+
+            )}
+
+
+            {searched && results.length === 0 && (
+
+              <div className="text-center py-16">
+
+                <BrickIcon
+                  size={85}
+                  color="#FFCF00"
+                  className="mx-auto"
+                />
+
+                <h2 className="text-2xl font-bold mt-5">
+
+                  No matching LEGO sets.
+
+                </h2>
+
+                <p className="text-gray-500 mt-3">
+
+                  Try another search or adjust your filters.
+
+                </p>
+
+              </div>
+
+            )}
+
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+
+              {sortedResults.map(item => (
+
+                <SetCard
+                  key={item.set_num}
+                  item={item}
+                  saved={savedSets.includes(item.set_num)}
+                  saving={saving}
+                  canSave={canSave}
+                  onSelect={openSet}
+                  onSave={toggleSave}
+                />
+
+              ))}
+
+            </div>
+
+          </section>
+
+        )}
+
+      </section>
+
+
+      {/* Product details modal */}
+
+      {selected && (
+
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={closeSet}
+        >
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={selected.name}
+            className="bg-white w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-md"
+            onClick={e => e.stopPropagation()}
+          >
+
+            <div className="bg-[#FFCF00] px-6 py-4 flex justify-between items-center">
+
+              <div className="flex items-center gap-3">
+
+                <BrickIcon size={36} />
+
+                <span className="font-bold">
+
+                  Explore this build
+
+                </span>
+
+              </div>
+
+              <button
+                onClick={closeSet}
+                aria-label="Close details"
+                className="bg-white rounded-full p-2"
+              >
+
+                <X size={24} />
+
+              </button>
+
+            </div>
+
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-10">
+
+              <div className="min-h-64 flex items-center justify-center">
+
+                <ProductImage
+                  item={selected}
+                  className="w-full max-h-96 object-contain"
+                />
+
+              </div>
+
+
+              <div>
+
+                <p className="text-xs font-bold uppercase text-[#006DB7]">
+
+                  {selected.theme}
+
+                </p>
+
+                <h2 className="text-3xl font-bold mt-3">
+
+                  {selected.name}
+
+                </h2>
+
+                <p className="text-sm text-gray-500 mt-3">
+
+                  Set #{selected.set_num}
+
+                </p>
+
+
+                <div className="grid grid-cols-2 border-y border-gray-200 py-5 mt-6">
+
+                  <div className="text-center border-r border-gray-200">
+
+                    <BrickIcon size={35} className="mx-auto" />
+
+                    <p className="font-bold text-xl mt-2">
+
+                      {Number(selected.num_parts ?? 0).toLocaleString()}
+
+                    </p>
+
+                    <p className="text-xs text-gray-500">
+
+                      Pieces
+
+                    </p>
+
+                  </div>
+
+                  <div className="text-center">
+
+                    <Calendar
+                      size={32}
+                      className="mx-auto text-[#006DB7]"
+                    />
+
+                    <p className="font-bold text-xl mt-2">
+
+                      {selected.year}
+
+                    </p>
+
+                    <p className="text-xs text-gray-500">
+
+                      Released
+
+                    </p>
+
+                  </div>
+
+                </div>
+
+
+                <button
+                  onClick={() => toggleSave(selected)}
+                  disabled={saving || !canSave}
+                  className="lego-button w-full mt-6"
+                >
+
+                  <BrickHeart size={25} />
+
+                  {saving
+                    ? "Updating..."
+                    : savedSets.includes(selected.set_num)
+                      ? "Remove bookmark"
+                      : "Save to collection"}
+
+                </button>
+
+
+                <a
+                  href={`https://rebrickable.com/sets/${selected.set_num}/`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lego-button lego-button-blue w-full mt-3"
+                >
+
+                  View on Rebrickable
+
+                  <ExternalLink size={17} />
+
+                </a>
+
+
+                {saveMessage && (
+
+                  <p role="status" className="text-sm text-gray-700 mt-4">
+
+                    {saveMessage}
+
+                  </p>
+
+                )}
+
+              </div>
+
+            </div>
+
+
+            {/* Similar products */}
+
+            <section className="border-t border-gray-200 bg-[#F5F5F5] p-6 md:p-10">
+
+              <div className="flex items-center gap-3">
+
+                <Sparkles size={24} className="text-[#006DB7]" />
+
+                <h3 className="text-2xl font-bold">
+
+                  You might also like
+
+                </h3>
+
+              </div>
+
+              <p className="text-sm text-gray-600 mt-3 mb-6">
+
+                Visually similar builds discovered using CLIP and FAISS.
+
+              </p>
+
+              {similarLoading ? (
+
+                <BrickLoader message="Finding similar builds..." />
+
+              ) : similarError ? (
+
+                <p className="text-red-700">
+
+                  {similarError}
+
+                </p>
+
+              ) : similar.length === 0 ? (
+
+                <p className="text-gray-600">
+
+                  No visual matches available for this set.
+
+                </p>
+
+              ) : (
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+
+                  {similar.map(item => (
+
+                    <SetCard
+                      key={item.set_num}
+                      item={item}
+                      saved={savedSets.includes(item.set_num)}
+                      saving={saving}
+                      canSave={canSave}
+                      onSelect={openSet}
+                      onSave={toggleSave}
+                    />
+
+                  ))}
+
+                </div>
+
+              )}
+
+            </section>
 
           </div>
 
@@ -815,5 +1504,7 @@ export default function Explore({
       )}
 
     </main>
+
   );
+
 }

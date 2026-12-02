@@ -41,6 +41,7 @@ def generate_analytics(engine):
     total = likes + dislikes
 
     # Favorite themes
+
     theme_counts = (
         liked_df["theme_name"]
         .value_counts()
@@ -56,6 +57,7 @@ def generate_analytics(engine):
     ]
 
     # Release year preferences
+
     year_counts = (
         liked_df.groupby("year")
         .size()
@@ -71,7 +73,9 @@ def generate_analytics(engine):
     ]
 
     # Piece count preferences
+
     piece_ranges = [
+        ("0-99", 0, 99),
         ("100-499", 100, 499),
         ("500-999", 500, 999),
         ("1000-1999", 1000, 1999),
@@ -94,6 +98,7 @@ def generate_analytics(engine):
         })
 
     # PCA embedding visualization
+
     coordinates, variance = get_pca_embeddings()
 
     embedding_points = []
@@ -106,8 +111,10 @@ def generate_analytics(engine):
 
         if feedback == 1:
             status = "Liked"
+
         elif feedback == 0:
             status = "Disliked"
+
         else:
             status = "Unrated"
 
@@ -122,8 +129,11 @@ def generate_analytics(engine):
         })
 
     return {
+
         "total_feedback": total,
+
         "likes": likes,
+
         "dislikes": dislikes,
 
         "acceptance_rate": round(
@@ -136,11 +146,14 @@ def generate_analytics(engine):
 
         "favorite_theme": (
             favorite_themes[0]["theme"]
-            if favorite_themes else "Not enough data"
+            if favorite_themes
+            else "Not enough data"
         ),
 
         "favorite_themes": favorite_themes,
+
         "year_preferences": year_preferences,
+
         "piece_preferences": piece_preferences,
 
         "embedding_points": embedding_points,
@@ -150,4 +163,5 @@ def generate_analytics(engine):
         ),
 
         "model_trained": engine.model is not None
+
     }
