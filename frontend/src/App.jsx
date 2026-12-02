@@ -39,8 +39,44 @@ export default function App() {
     let active = true;
 
     if (!initialization.current) {
+      
       initialization.current = (async () => {
+
+        let savedSessionId = localStorage.getItem(
+          "brickmatch_session"
+        );
+
+        if (savedSessionId) {
+
+          try {
+
+            const data = await getRecommendation(
+              savedSessionId
+            );
+
+            return {
+              sessionId: savedSessionId,
+              data,
+            };
+
+          } catch (error) {
+
+            if (error.response?.status !== 404) {
+              throw error;
+            }
+
+            localStorage.removeItem(
+              "brickmatch_session"
+            );
+          }
+        }
+
         const session = await createSession();
+
+        localStorage.setItem(
+          "brickmatch_session",
+          session.session_id
+        );
 
         const data = await getRecommendation(
           session.session_id
@@ -50,6 +86,7 @@ export default function App() {
           sessionId: session.session_id,
           data,
         };
+
       })();
     }
 

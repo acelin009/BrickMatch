@@ -6,7 +6,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
+from backend.crud import save_feedback, clear_feedback
 from backend.schemas import (
     FeedbackRequest,
     SessionRequest
@@ -120,24 +120,31 @@ def recommend(session_id: str):
     }
 
 
+
 @app.post("/feedback")
 def feedback(request: FeedbackRequest):
 
     engine = get_engine(request.session_id)
 
-    try:
+    idx = engine.id_to_index.get(request.set_num)
 
-        engine.add_feedback(
-            request.set_num,
-            request.liked
-        )
-
-    except ValueError as error:
+    if idx is None or idx not in engine.valid_indices:
 
         raise HTTPException(
             status_code=400,
-            detail=str(error)
+            detail="Invalid LEGO set"
         )
+
+    save_feedback(
+        request.session_id,
+        request.set_num,
+        request.liked
+    )
+
+    engine.add_feedback(
+        request.set_num,
+        request.liked
+    )
 
     next_item = engine.next_set()
 
@@ -146,7 +153,6 @@ def feedback(request: FeedbackRequest):
         "recommendation": format_set(next_item),
         "stats": engine.get_stats()
     }
-
 
 @app.get("/stats/{session_id}")
 def stats(session_id: str):
@@ -198,11 +204,12 @@ def liked_sets(session_id: str):
         ]
     }
 
-
 @app.post("/reset")
 def reset(request: SessionRequest):
 
     engine = get_engine(request.session_id)
+
+    clear_feedback(request.session_id)
 
     engine.reset()
 
@@ -210,7 +217,6 @@ def reset(request: SessionRequest):
         "message": "Preferences reset",
         "stats": engine.get_stats()
     }
-
 
 @app.delete("/session/{session_id}")
 def delete_session(session_id: str):
