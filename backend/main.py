@@ -34,12 +34,19 @@ from src.search_engine import (
     format_result
 )
 
+from backend.session_runtime import (
+    lifespan,
+    configure_session_runtime
+)
+
 app = FastAPI(
     title="BrickMatch API",
     description="AI-powered LEGO recommendation system",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
+configure_session_runtime(app)
 
 # Allow React frontend to communicate with FastAPI
 app.add_middleware(

@@ -1,0 +1,21 @@
+{
+    "iterations": 100,
+    "feedback_records": 20,
+    "average_cache_hit_ms": 0.004723,
+    "average_restore_ms": 5.903245,
+    "median_cache_hit_ms": 0.0044,
+    "median_restore_ms": 5.3783,
+    "latency_reduction_percent": 99.92,
+    "cache_stats": {
+        "cached_sessions": 1,
+        "max_sessions": 100,
+        "ttl_seconds": 1800,
+        "cache_hits": 101,
+        "cache_misses": 100,
+        "cache_hit_rate": 50.25,
+        "evictions": 0,
+        "expirations": 0,
+        "restorations": 100
+    },
+    "database": "mocked"
+}
