@@ -1,0 +1,10 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/stats/[session_id],"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",3,2026-12-02T18:30:37Z,2026-12-02T18:30:44Z
+GET,/search,"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",7,2026-12-02T18:30:37Z,2026-12-02T18:30:46Z
+POST,/collection/save,CatchResponseError('Unable to save set'),2,2026-12-02T18:30:35Z,2026-12-02T18:30:40Z
+GET,/top/[session_id],"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",2,2026-12-02T18:30:40Z,2026-12-02T18:30:43Z
+POST,/feedback,CatchResponseError('Feedback submission failed'),5,2026-12-02T18:30:37Z,2026-12-02T18:30:45Z
+GET,/analytics/[session_id],"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",3,2026-12-02T18:30:39Z,2026-12-02T18:30:42Z
+GET,/themes,"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",1,2026-12-02T18:30:36Z,2026-12-02T18:30:36Z
+GET,/collection/[session_id],"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",2,2026-12-02T18:30:36Z,2026-12-02T18:30:37Z
+GET,/search/semantic,"ConnectionRefusedError(10061, '[WinError 10061] No connection could be made because the target machine actively refused it.')",5,2026-12-02T18:30:35Z,2026-12-02T18:30:45Z
