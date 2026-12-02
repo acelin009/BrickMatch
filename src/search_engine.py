@@ -4,7 +4,7 @@ import faiss
 import torch
 import numpy as np
 import pandas as pd
-
+from PIL import Image
 from functools import lru_cache
 from transformers import CLIPModel, CLIPProcessor
 
@@ -323,3 +323,79 @@ def get_themes():
     return sorted(
         df["theme_name"].unique().tolist()
     )
+
+
+def image_search(image: Image.Image, limit=20):
+
+    # Load existing catalogue and FAISS index
+    df, embeddings, index = load_visual_catalog()
+
+    # Load the same CLIP model
+    model, processor, device = load_clip()
+
+    image = image.convert("RGB")
+
+    # Prepare image for CLIP
+    inputs = processor(
+        images=image,
+        return_tensors="pt"
+    ).to(device)
+
+    # Generate image embedding
+    with torch.inference_mode():
+
+        vision_outputs = model.vision_model(
+            pixel_values=inputs["pixel_values"]
+        )
+
+        features = model.visual_projection(
+            vision_outputs.pooler_output
+        )
+
+        features = torch.nn.functional.normalize(
+            features,
+            p=2,
+            dim=-1
+        )
+
+    vector = np.ascontiguousarray(
+        features.cpu().numpy(),
+        dtype="float32"
+    )
+
+    if vector.shape[1] != index.d:
+
+        raise ValueError(
+            "Image embedding dimension mismatch"
+        )
+
+    # Search existing FAISS index
+    scores, indices = index.search(
+        vector,
+        index.ntotal
+    )
+
+    # Exclude unwanted LEGO categories
+    valid = eligible_sets(df).to_numpy()
+
+    results = []
+
+    for score, idx in zip(
+        scores[0],
+        indices[0]
+    ):
+
+        if idx < 0 or not valid[idx]:
+            continue
+
+        results.append(
+            format_result(
+                df.iloc[idx],
+                float(score)
+            )
+        )
+
+        if len(results) >= limit:
+            break
+
+    return results

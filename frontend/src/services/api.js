@@ -159,3 +159,21 @@ export const getCollection = async (sessionId) => {
 
   return response.data;
 };
+
+
+export const searchByImage = async (file) => {
+
+  const formData = new FormData();
+
+  formData.append("file", file);
+
+  const response = await api.post(
+    "/search/image",
+    formData,
+    {
+      timeout: 120000,
+    }
+  );
+
+  return response.data;
+};

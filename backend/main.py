@@ -1,6 +1,9 @@
 
 from pathlib import Path
-
+from fastapi import UploadFile, File
+from PIL import Image, ImageOps, UnidentifiedImageError
+from io import BytesIO
+from src.search_engine import image_search
 import pandas as pd
 from src.analytics import generate_analytics
 from fastapi import FastAPI, HTTPException
@@ -448,4 +451,97 @@ def collection(session_id: str):
         "count": len(results),
         "saved_numbers": sorted(saved_numbers),
         "collection": results
+    }
+
+
+@app.post("/search/image")
+def search_by_image(
+    file: UploadFile = File(...),
+    limit: int = 20
+):
+
+    MAX_FILE_SIZE = 10 * 1024 * 1024
+    MAX_PIXELS = 25_000_000
+
+    allowed_types = {
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    }
+
+    if file.content_type not in allowed_types:
+
+        raise HTTPException(
+            status_code=400,
+            detail="Only JPG, PNG and WebP are supported"
+        )
+
+    try:
+
+        contents = file.file.read(
+            MAX_FILE_SIZE + 1
+        )
+
+        if len(contents) > MAX_FILE_SIZE:
+
+            raise HTTPException(
+                status_code=413,
+                detail="Maximum image size is 10 MB"
+            )
+
+        if not contents:
+
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded image is empty"
+            )
+
+        with Image.open(BytesIO(contents)) as source:
+
+            if source.format not in {
+                "JPEG", "PNG", "WEBP"
+            }:
+
+                raise HTTPException(
+                    status_code=400,
+                    detail="Unsupported image format"
+                )
+
+            if source.width * source.height > MAX_PIXELS:
+
+                raise HTTPException(
+                    status_code=400,
+                    detail="Image resolution is too large"
+                )
+
+            image = ImageOps.exif_transpose(
+                source
+            ).convert("RGB")
+
+            image.thumbnail((1024, 1024))
+
+    except (
+        UnidentifiedImageError,
+        Image.DecompressionBombError,
+        OSError
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid or corrupted image"
+        )
+
+    finally:
+
+        file.file.close()
+
+    results = image_search(
+        image,
+        limit=max(1, min(limit, 50))
+    )
+
+    return {
+        "filename": file.filename,
+        "count": len(results),
+        "results": results
     }

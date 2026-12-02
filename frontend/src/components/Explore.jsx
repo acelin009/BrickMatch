@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-
+import ImageSearch from "./ImageSearch";
 import {
   Search,
   Sparkles,
@@ -11,7 +11,8 @@ import {
   X,
   ExternalLink,
   ArrowRight,
-  Heart
+  Heart,
+  ImagePlus
 } from "lucide-react";
 
 import {
@@ -306,21 +307,26 @@ export default function Explore({ sessionId, onStatsUpdate}) {
       <div className="flex flex-wrap gap-3 mb-5">
 
         <button
-          onClick={() => setMode("keyword")}
-          className={`flex items-center gap-2
-                      px-5 py-3 rounded-xl
-                      font-semibold transition ${
-            mode === "keyword"
-              ? "bg-black text-white"
-              : "bg-white border border-gray-200"
-          }`}
+          onClick={() => {
+            setMode("keyword");
+            setResults([]);
+            setSearched(false);
+            setError("");
+          }}
+          disabled={loading}
         >
           <Search size={18} />
           Catalogue Search
         </button>
 
         <button
-          onClick={() => setMode("semantic")}
+          onClick={() => {
+            setMode("semantic");
+            setResults([]);
+            setSearched(false);
+            setError("");
+          }}
+          disabled={loading}
           className={`flex items-center gap-2
                       px-5 py-3 rounded-xl
                       font-semibold transition ${
@@ -333,16 +339,36 @@ export default function Explore({ sessionId, onStatsUpdate}) {
           AI Search
         </button>
 
+        <button
+          onClick={() => {
+            setMode("image");
+            setResults([]);
+            setSearched(false);
+            setError("");
+          }}
+          disabled={loading}
+          className={`flex items-center gap-2
+                      px-5 py-3 rounded-xl
+                      font-semibold transition ${
+            mode === "image"
+              ? "bg-yellow-400 text-black"
+              : "bg-white border border-gray-200"
+          }`}
+        >
+          <ImagePlus size={18} />
+          Image Search
+        </button>
+
       </div>
 
 
       {/* Search bar */}
-
-      <form
-        onSubmit={handleSearch}
-        className="flex flex-wrap gap-3"
-      >
-
+      {mode !== "image" && (
+        <form
+          onSubmit={handleSearch}
+          className="flex flex-wrap gap-3"
+        >
+        
         <div className="flex-1 min-w-60 flex items-center
                         gap-3 bg-white border
                         border-gray-200 rounded-2xl px-5">
@@ -398,7 +424,26 @@ export default function Explore({ sessionId, onStatsUpdate}) {
         </button>
 
       </form>
+      )}
 
+
+      {mode === "image" && (
+
+        <ImageSearch
+
+          onResults={(items) => {
+
+            setResults(items);
+
+            setSearched(items.length > 0);
+
+            setError("");
+
+          }}
+
+        />
+
+      )}
 
       {/* Filters */}
 
@@ -475,7 +520,7 @@ export default function Explore({ sessionId, onStatsUpdate}) {
 
 
       {/* Suggested searches */}
-
+      {mode !== "image" && (
       <div className="flex flex-wrap gap-2 mt-5">
 
         {[
@@ -500,7 +545,7 @@ export default function Explore({ sessionId, onStatsUpdate}) {
         ))}
 
       </div>
-
+      )}
 
       {mode === "semantic" && (
 
