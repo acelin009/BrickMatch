@@ -5,7 +5,8 @@ import {
   useCallback,
   useRef
 } from "react";
-
+import Home from "./components/Home";
+import Footer from "./components/Footer";
 import { AnimatePresence } from "framer-motion";
 import { LoaderCircle, Sparkles } from "lucide-react";
 import Insights from "./components/Insights";
@@ -27,14 +28,25 @@ export default function App() {
   const [sessionId, setSessionId] = useState(null);
   const [item, setItem] = useState(null);
   const [stats, setStats] = useState(null);
-  const [activeTab, setActiveTab] = useState("Discover");
+  const [activeTab, setActiveTab] = useState("Home");
+  const [exploreQuery, setExploreQuery] = useState("");
+  const [exploreMode, setExploreMode] = useState("keyword");
   const [collection, setCollection] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const busy = useRef(false);
   const initialization = useRef(null);
+  const openExplore = (query = "", mode = "keyword") => {
+    setExploreQuery(query);
+    setExploreMode(mode);
+    setActiveTab("Explore");
 
+    window.scrollTo({
+      top: 0,
+      behavior: "auto"
+    });
+  };
   useEffect(() => {
     let active = true;
 
@@ -245,6 +257,14 @@ export default function App() {
         </div>
       )}
 
+      {activeTab === "Home" && (
+        <Home
+          onNavigate={setActiveTab}
+          onExplore={openExplore}
+          featuredSet={item}
+        />
+      )}
+
       {activeTab === "Discover" && (
         <main className="max-w-xl mx-auto px-5 py-8">
 
@@ -361,8 +381,11 @@ export default function App() {
 
       {activeTab === "Explore" && (
         <Explore
+          key={`${exploreQuery}-${exploreMode}`}
           sessionId={sessionId}
           onStatsUpdate={setStats}
+          initialQuery={exploreQuery}
+          initialMode={exploreMode}
         />
       )}
 
@@ -370,10 +393,7 @@ export default function App() {
         <Insights sessionId={sessionId} />
       )}
 
-      <footer className="text-center text-xs
-                         text-gray-400 py-8">
-        BrickMatch · Powered by CLIP, FAISS & Machine Learning
-      </footer>
+      <Footer onNavigate={setActiveTab} />
 
     </div>
   );

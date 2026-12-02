@@ -93,10 +93,15 @@ function SetCard({ item, onSelect }) {
 }
 
 
-export default function Explore({ sessionId, onStatsUpdate}) {
+export default function Explore({
+  sessionId,
+  onStatsUpdate,
+  initialQuery = "",
+  initialMode = "keyword"
+}) {
 
-  const [query, setQuery] = useState("");
-  const [mode, setMode] = useState("keyword");
+  const [query, setQuery] = useState(initialQuery);
+  const [mode, setMode] = useState(initialMode);
   const [results, setResults] = useState([]);
   const [themes, setThemes] = useState([]);
 
@@ -144,6 +149,41 @@ export default function Explore({ sessionId, onStatsUpdate}) {
     };
 
   }, [sessionId]);
+
+  useEffect(() => {
+
+    if (!initialQuery || initialMode !== "keyword") {
+      return;
+    }
+
+    let active = true;
+
+    setLoading(true);
+    setSearched(true);
+    setError("");
+
+    searchSets(initialQuery, { limit: 60 })
+      .then(data => {
+        if (active) {
+          setResults(data.results);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError("Unable to load LEGO sets.");
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+
+  }, [initialQuery, initialMode]);
 
   const handleSearch = async (event) => {
 
