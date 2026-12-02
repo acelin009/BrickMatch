@@ -1,0 +1,12 @@
+{
+    "users": 20,
+    "initial_memory_mb": 162.926,
+    "final_memory_mb": 266.578,
+    "additional_memory_mb": 103.652,
+    "first_initialization_ms": 8.437,
+    "average_initialization_ms": 10.043,
+    "average_warm_initialization_ms": 10.127,
+    "unique_catalogues": 20,
+    "unique_embeddings": 20,
+    "unique_faiss_indices": 20
+}
