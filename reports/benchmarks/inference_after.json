@@ -1,0 +1,41 @@
+{
+    "label": "after",
+    "iterations": 20,
+    "catalogue_size": 1178,
+    "image": "data/images/42234-1.jpg",
+    "model_loading_ms": 2221.432,
+    "operations": {
+        "semantic_repeated": {
+            "average_ms": 0.706385,
+            "median_ms": 0.69075,
+            "minimum_ms": 0.4924,
+            "maximum_ms": 1.0994,
+            "p95_ms": 0.913,
+            "first_request_ms": 22.7364
+        },
+        "image_repeated": {
+            "average_ms": 0.99722,
+            "median_ms": 0.98445,
+            "minimum_ms": 0.7669,
+            "maximum_ms": 1.3583,
+            "p95_ms": 1.2565,
+            "first_request_ms": 60.0869
+        },
+        "similar_sets": {
+            "average_ms": 0.619055,
+            "median_ms": 0.5015,
+            "minimum_ms": 0.4089,
+            "maximum_ms": 1.4509,
+            "p95_ms": 0.9994,
+            "first_request_ms": 0.7978
+        },
+        "keyword_search": {
+            "average_ms": 63.195025,
+            "median_ms": 41.3722,
+            "minimum_ms": 35.3796,
+            "maximum_ms": 196.3205,
+            "p95_ms": 193.1113,
+            "first_request_ms": 120.5322
+        }
+    }
+}

@@ -1,0 +1,38 @@
+[
+    {
+        "operation": "semantic_repeated",
+        "before_average_ms": 24.859255,
+        "after_average_ms": 0.706385,
+        "reduction_percent": 97.1585,
+        "speedup": 35.1922,
+        "before_first_request_ms": 31.19,
+        "after_first_request_ms": 22.7364
+    },
+    {
+        "operation": "image_repeated",
+        "before_average_ms": 58.716205,
+        "after_average_ms": 0.99722,
+        "reduction_percent": 98.3016,
+        "speedup": 58.8799,
+        "before_first_request_ms": 59.8962,
+        "after_first_request_ms": 60.0869
+    },
+    {
+        "operation": "similar_sets",
+        "before_average_ms": 2.86432,
+        "after_average_ms": 0.619055,
+        "reduction_percent": 78.3874,
+        "speedup": 4.6269,
+        "before_first_request_ms": 2.3743,
+        "after_first_request_ms": 0.7978
+    },
+    {
+        "operation": "keyword_search",
+        "before_average_ms": 73.882385,
+        "after_average_ms": 63.195025,
+        "reduction_percent": 14.4654,
+        "speedup": 1.1691,
+        "before_first_request_ms": 280.6677,
+        "after_first_request_ms": 120.5322
+    }
+]
