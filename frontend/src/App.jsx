@@ -19,7 +19,7 @@ import {
   createSession,
   getRecommendation,
   sendFeedback,
-  getLikedSets,
+  getCollection,
   resetPreferences
 } from "./services/api";
 
@@ -161,23 +161,37 @@ export default function App() {
     };
   }, [handleSwipe, activeTab]);
 
+
   useEffect(() => {
-    if (activeTab !== "Collection" || !sessionId) return;
+
+    if (activeTab !== "Collection" || !sessionId) {
+      return;
+    }
 
     let active = true;
 
-    getLikedSets(sessionId)
-      .then((data) => {
-        if (active) setCollection(data.liked_sets);
+    getCollection(sessionId)
+      .then(data => {
+
+        if (active) {
+          setCollection(data.collection);
+        }
+
       })
       .catch(() => {
-        if (active) setError("Unable to load collection.");
+
+        if (active) {
+          setError("Unable to load collection.");
+        }
+
       });
 
     return () => {
       active = false;
     };
+
   }, [activeTab, sessionId]);
+
 
   const handleReset = async () => {
     if (!sessionId || busy.current) return;
@@ -322,7 +336,11 @@ export default function App() {
                            border border-gray-200 p-5"
               >
                 <img
-                  src={`${API_URL}${lego.image_url}`}
+                  src={
+                    lego.image_url.startsWith("http")
+                      ? lego.image_url
+                      : `${API_URL}${lego.image_url}`
+                  }
                   alt={lego.name}
                   className="w-full h-48 object-contain"
                 />
@@ -342,7 +360,10 @@ export default function App() {
       )}
 
       {activeTab === "Explore" && (
-        <Explore />
+        <Explore
+          sessionId={sessionId}
+          onStatsUpdate={setStats}
+        />
       )}
 
       {activeTab === "Insights" && (

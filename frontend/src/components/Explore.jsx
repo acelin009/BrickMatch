@@ -10,14 +10,18 @@ import {
   LoaderCircle,
   X,
   ExternalLink,
-  ArrowRight
+  ArrowRight,
+  Heart
 } from "lucide-react";
 
 import {
   searchSets,
   semanticSearch,
   getSimilarSets,
-  getThemes
+  getThemes,
+  saveSet,
+  removeSavedSet,
+  getCollection
 } from "../services/api";
 
 
@@ -88,7 +92,7 @@ function SetCard({ item, onSelect }) {
 }
 
 
-export default function Explore() {
+export default function Explore({ sessionId, onStatsUpdate}) {
 
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState("keyword");
@@ -110,6 +114,9 @@ export default function Explore() {
   const [similarLoading, setSimilarLoading] =
     useState(false);
 
+  const [savedSets, setSavedSets] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   useEffect(() => {
 
@@ -118,7 +125,24 @@ export default function Explore() {
       .catch(console.error);
 
   }, []);
+  useEffect(() => {
+    if (!sessionId) return;
 
+    let active = true;
+
+    getCollection(sessionId)
+      .then(data => {
+        if (active) {
+          setSavedSets(data.saved_numbers);
+        }
+      })
+      .catch(console.error);
+
+    return () => {
+      active = false;
+    };
+
+  }, [sessionId]);
 
   const handleSearch = async (event) => {
 
@@ -162,8 +186,10 @@ export default function Explore() {
   };
 
 
+
   const openSet = async (item) => {
 
+    setSaveMessage("");
     setSelected(item);
     setSimilar([]);
     setSimilarLoading(true);
@@ -183,6 +209,74 @@ export default function Explore() {
     } finally {
 
       setSimilarLoading(false);
+
+    }
+  };
+
+
+  const toggleSave = async (item) => {
+
+    if (!sessionId || saving) return;
+
+    setSaving(true);
+    setSaveMessage("");
+
+    try {
+
+      const alreadySaved = savedSets.includes(
+        item.set_num
+      );
+
+      if (alreadySaved) {
+
+        await removeSavedSet(
+          sessionId,
+          item.set_num
+        );
+
+        setSavedSets(previous =>
+          previous.filter(
+            id => id !== item.set_num
+          )
+        );
+
+        setSaveMessage(
+          "Removed from saved sets."
+        );
+
+      } else {
+
+        const data = await saveSet(
+          sessionId,
+          item.set_num
+        );
+
+        setSavedSets(previous => [
+          ...previous,
+          item.set_num
+        ]);
+
+        if (data.stats) {
+          onStatsUpdate?.(data.stats);
+        }
+
+        setSaveMessage(
+          data.learned
+            ? "Saved! Your AI preferences have been updated."
+            : "Added to your collection!"
+        );
+
+      }
+
+    } catch {
+
+      setSaveMessage(
+        "Unable to update collection."
+      );
+
+    } finally {
+
+      setSaving(false);
 
     }
   };
@@ -561,6 +655,40 @@ export default function Explore() {
               View on Rebrickable
               <ExternalLink size={16} />
             </a>
+
+            <button
+              onClick={() => toggleSave(selected)}
+              disabled={saving || !sessionId}
+              className={`inline-flex items-center gap-2
+                          rounded-xl px-5 py-3 mt-5 ml-2
+                          font-semibold transition ${
+                savedSets.includes(selected.set_num)
+                  ? "bg-green-100 text-green-700"
+                  : "bg-green-500 text-white"
+              }`}
+            >
+              <Heart
+                size={18}
+                fill={
+                  savedSets.includes(selected.set_num)
+                    ? "currentColor"
+                    : "none"
+                }
+              />
+
+              {saving
+                ? "Updating..."
+                : savedSets.includes(selected.set_num)
+                  ? "Remove saved set"
+                  : "Save to collection"}
+
+            </button>
+
+            {saveMessage && (
+              <p className="text-sm text-gray-600 mt-3">
+                {saveMessage}
+              </p>
+            )}
 
             <h3 className="text-2xl font-black mt-10 mb-5">
               Visually similar sets

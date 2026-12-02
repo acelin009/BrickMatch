@@ -18,7 +18,18 @@ from src.search_engine import (
     get_themes
 )
 from backend.session_manager import session_manager
+from backend.schemas import SaveSetRequest
 
+from backend.crud import (
+    save_lego_set,
+    unsave_lego_set,
+    get_saved_set_numbers
+)
+
+from src.search_engine import (
+    load_catalog,
+    format_result
+)
 
 app = FastAPI(
     title="BrickMatch API",
@@ -325,4 +336,116 @@ def themes():
 
     return {
         "themes": get_themes()
+    }
+
+
+@app.post("/collection/save")
+def save_set(request: SaveSetRequest):
+
+    engine = get_engine(request.session_id)
+
+    catalog = load_catalog()
+
+    matches = catalog[
+        catalog["set_num"] == request.set_num
+    ]
+
+    if matches.empty:
+
+        raise HTTPException(
+            status_code=404,
+            detail="LEGO set not found"
+        )
+
+    save_lego_set(
+        request.session_id,
+        request.set_num
+    )
+
+    # Learn from saved sets if an embedding exists
+    idx = engine.id_to_index.get(request.set_num)
+
+    learned = False
+
+    if idx is not None and idx in engine.valid_indices:
+
+        save_feedback(
+            request.session_id,
+            request.set_num,
+            True
+        )
+
+        engine.add_feedback(
+            request.set_num,
+            True
+        )
+
+        learned = True
+
+    return {
+        "message": "Set saved successfully",
+        "learned": learned,
+        "stats": engine.get_stats()
+    }
+
+
+@app.post("/collection/remove")
+def remove_set(request: SaveSetRequest):
+
+    get_engine(request.session_id)
+
+    unsave_lego_set(
+        request.session_id,
+        request.set_num
+    )
+
+    return {
+        "message": "Set removed from saved collection"
+    }
+
+
+@app.get("/collection/{session_id}")
+def collection(session_id: str):
+
+    engine = get_engine(session_id)
+
+    saved_numbers = set(
+        get_saved_set_numbers(session_id)
+    )
+
+    liked_numbers = {
+        str(engine.df.iloc[idx]["set_num"])
+        for idx, label in engine.feedback.items()
+        if label == 1
+    }
+
+    # Combine saved sets and liked sets
+    all_numbers = saved_numbers | liked_numbers
+
+    catalog = load_catalog()
+
+    matches = catalog[
+        catalog["set_num"].isin(all_numbers)
+    ]
+
+    results = []
+
+    for _, row in matches.iterrows():
+
+        item = format_result(row)
+
+        item["saved"] = (
+            item["set_num"] in saved_numbers
+        )
+
+        item["liked"] = (
+            item["set_num"] in liked_numbers
+        )
+
+        results.append(item)
+
+    return {
+        "count": len(results),
+        "saved_numbers": sorted(saved_numbers),
+        "collection": results
     }

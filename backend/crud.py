@@ -2,7 +2,7 @@
 from backend.database import SessionLocal
 from backend.models import UserSession, Feedback
 from sqlalchemy.dialects.postgresql import insert
-
+from backend.models import SavedSet
 
 def save_session(session_id):
 
@@ -88,3 +88,47 @@ def remove_session(session_id):
         db.commit()
 
         return True
+
+
+
+def save_lego_set(session_id, set_num):
+
+    with SessionLocal() as db:
+
+        statement = insert(SavedSet).values(
+            session_id=session_id,
+            set_num=set_num
+        )
+
+        statement = statement.on_conflict_do_nothing(
+            constraint="unique_saved_set"
+        )
+
+        db.execute(statement)
+        db.commit()
+
+
+def unsave_lego_set(session_id, set_num):
+
+    with SessionLocal() as db:
+
+        db.query(SavedSet).filter(
+            SavedSet.session_id == session_id,
+            SavedSet.set_num == set_num
+        ).delete()
+
+        db.commit()
+
+
+def get_saved_set_numbers(session_id):
+
+    with SessionLocal() as db:
+
+        records = db.query(SavedSet).filter(
+            SavedSet.session_id == session_id
+        ).all()
+
+        return [
+            record.set_num
+            for record in records
+        ]

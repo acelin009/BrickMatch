@@ -15,3 +15,8 @@ class SessionRequest(BaseModel):
 class SessionResponse(BaseModel):
     session_id: str
     message: str
+
+class SaveSetRequest(BaseModel):
+
+    session_id: str
+    set_num: str

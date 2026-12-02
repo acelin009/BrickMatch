@@ -118,3 +118,44 @@ export const getThemes = async () => {
 
   return response.data;
 };
+
+
+export const saveSet = async (sessionId, setNum) => {
+
+  const response = await api.post(
+    "/collection/save",
+    {
+      session_id: sessionId,
+      set_num: setNum,
+    }
+  );
+
+  return response.data;
+};
+
+
+export const removeSavedSet = async (
+  sessionId,
+  setNum
+) => {
+
+  const response = await api.post(
+    "/collection/remove",
+    {
+      session_id: sessionId,
+      set_num: setNum,
+    }
+  );
+
+  return response.data;
+};
+
+
+export const getCollection = async (sessionId) => {
+
+  const response = await api.get(
+    `/collection/${sessionId}`
+  );
+
+  return response.data;
+};
