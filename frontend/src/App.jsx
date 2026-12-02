@@ -13,7 +13,7 @@ import Navbar from "./components/Navbar";
 import LegoCard from "./components/LegoCard";
 import SwipeActions from "./components/SwipeActions";
 import Stats from "./components/Stats";
-
+import Explore from "./components/Explore";
 import {
   API_URL,
   createSession,
@@ -339,6 +339,10 @@ export default function App() {
 
           </div>
         </main>
+      )}
+
+      {activeTab === "Explore" && (
+        <Explore />
       )}
 
       {activeTab === "Insights" && (

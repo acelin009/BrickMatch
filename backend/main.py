@@ -11,7 +11,12 @@ from backend.schemas import (
     FeedbackRequest,
     SessionRequest
 )
-
+from src.search_engine import (
+    keyword_search,
+    semantic_search,
+    find_similar,
+    get_themes
+)
 from backend.session_manager import session_manager
 
 
@@ -243,3 +248,81 @@ def analytics(session_id: str):
     engine = get_engine(session_id)
 
     return generate_analytics(engine)
+
+
+@app.get("/search")
+def search_sets(
+    q: str = "",
+    theme: str | None = None,
+    min_year: int | None = None,
+    max_year: int | None = None,
+    min_parts: int | None = None,
+    max_parts: int | None = None,
+    limit: int = 30
+):
+
+    results = keyword_search(
+        query=q,
+        theme=theme,
+        min_year=min_year,
+        max_year=max_year,
+        min_parts=min_parts,
+        max_parts=max_parts,
+        limit=max(1, min(limit, 100))
+    )
+
+    return {
+        "query": q,
+        "count": len(results),
+        "results": results
+    }
+
+
+@app.get("/search/semantic")
+def ai_search(
+    q: str,
+    limit: int = 20
+):
+
+    if not q.strip():
+
+        raise HTTPException(
+            status_code=400,
+            detail="Search query cannot be empty"
+        )
+
+    results = semantic_search(
+        query=q,
+        limit=max(1, min(limit, 50))
+    )
+
+    return {
+        "query": q,
+        "count": len(results),
+        "results": results
+    }
+
+
+@app.get("/similar/{set_num}")
+def similar_sets(
+    set_num: str,
+    limit: int = 10
+):
+
+    results = find_similar(
+        set_num,
+        limit=max(1, min(limit, 30))
+    )
+
+    return {
+        "set_num": set_num,
+        "results": results
+    }
+
+
+@app.get("/themes")
+def themes():
+
+    return {
+        "themes": get_themes()
+    }

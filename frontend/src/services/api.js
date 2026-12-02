@@ -74,3 +74,47 @@ export const getAnalytics = async (sessionId) => {
 
   return response.data;
 };
+
+
+export const searchSets = async (query, filters = {}) => {
+
+  const response = await api.get("/search", {
+    params: {
+      q: query,
+      ...filters,
+    },
+  });
+
+  return response.data;
+};
+
+
+export const semanticSearch = async (query) => {
+
+  const response = await api.get("/search/semantic", {
+    params: {
+      q: query,
+    },
+    timeout: 120000,
+  });
+
+  return response.data;
+};
+
+
+export const getSimilarSets = async (setNum) => {
+
+  const response = await api.get(
+    `/similar/${setNum}`
+  );
+
+  return response.data;
+};
+
+
+export const getThemes = async () => {
+
+  const response = await api.get("/themes");
+
+  return response.data;
+};
