@@ -2,7 +2,7 @@
 from pathlib import Path
 
 import pandas as pd
-
+from src.analytics import generate_analytics
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -235,3 +235,11 @@ def delete_session(session_id: str):
     return {
         "message": "Session deleted"
     }
+
+
+@app.get("/analytics/{session_id}")
+def analytics(session_id: str):
+
+    engine = get_engine(session_id)
+
+    return generate_analytics(engine)

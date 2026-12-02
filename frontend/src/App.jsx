@@ -8,7 +8,7 @@ import {
 
 import { AnimatePresence } from "framer-motion";
 import { LoaderCircle, Sparkles } from "lucide-react";
-
+import Insights from "./components/Insights";
 import Navbar from "./components/Navbar";
 import LegoCard from "./components/LegoCard";
 import SwipeActions from "./components/SwipeActions";
@@ -342,53 +342,7 @@ export default function App() {
       )}
 
       {activeTab === "Insights" && (
-        <main className="max-w-3xl mx-auto px-5 py-10">
-
-          <h1 className="text-5xl font-black
-                         tracking-tighter">
-            Insights.
-          </h1>
-
-          <p className="text-gray-500 mt-2">
-            Understand how BrickMatch learns your taste.
-          </p>
-
-          <Stats stats={stats} />
-
-          <div className="bg-white rounded-3xl
-                          border border-gray-200 p-6 mt-6">
-
-            <h2 className="font-bold text-xl">
-              Recommendation engine
-            </h2>
-
-            <div className="space-y-4 mt-5">
-              {[
-                ["Vision model", "OpenAI CLIP ViT-B/32"],
-                ["Embedding dimensions", "512"],
-                ["Vector search", "FAISS"],
-                ["Preference model", "Logistic Regression"],
-                ["Exploration rate", "20%"],
-                ["Exploitation rate", "80%"],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="flex justify-between gap-4
-                             border-b border-gray-100 pb-3"
-                >
-                  <span className="text-gray-500">
-                    {label}
-                  </span>
-
-                  <span className="font-semibold text-right">
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-          </div>
-        </main>
+        <Insights sessionId={sessionId} />
       )}
 
       <footer className="text-center text-xs

@@ -66,3 +66,11 @@ export const getTopRecommendations = async (
   );
   return response.data;
 };
+
+export const getAnalytics = async (sessionId) => {
+  const response = await api.get(
+    `/analytics/${sessionId}`
+  );
+
+  return response.data;
+};
