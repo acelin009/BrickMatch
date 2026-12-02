@@ -1,56 +1,107 @@
 
-import { X, Heart, RotateCcw } from "lucide-react";
+import {
+  X,
+  RotateCcw
+} from "lucide-react";
+
 import { motion } from "framer-motion";
+
+import { BrickHeart } from "./BrickIcons";
+
 
 export default function SwipeActions({
   onSwipe,
   onReset,
   disabled
 }) {
+
   return (
-    <div className="flex items-center justify-center
-                    gap-7 mt-7">
 
-      <motion.button
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        disabled={disabled}
-        onClick={() => onSwipe(false)}
-        aria-label="Dislike"
-        className="w-20 h-20 rounded-full bg-white
-                   border-2 border-red-200
-                   text-red-500 shadow-lg
-                   flex items-center justify-center"
-      >
-        <X size={36} strokeWidth={3} />
-      </motion.button>
+    <div className="mt-6">
 
-      <motion.button
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        disabled={disabled}
-        onClick={onReset}
-        aria-label="Reset preferences"
-        className="w-12 h-12 rounded-full bg-white
-                   border border-gray-200
-                   text-gray-500 shadow-md
-                   flex items-center justify-center"
-      >
-        <RotateCcw size={21} />
-      </motion.button>
+      <div className="grid grid-cols-2 gap-4">
 
-      <motion.button
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.9 }}
-        disabled={disabled}
-        onClick={() => onSwipe(true)}
-        aria-label="Like"
-        className="w-20 h-20 rounded-full bg-green-500
-                   text-white shadow-lg
-                   flex items-center justify-center"
-      >
-        <Heart size={32} fill="currentColor" />
-      </motion.button>
+        {/* Dislike button */}
+
+        <motion.button
+
+          whileHover={{ scale: 1.02 }}
+
+          whileTap={{ scale: 0.95 }}
+
+          disabled={disabled}
+
+          onClick={() => onSwipe(false)}
+
+          className="flex flex-col sm:flex-row
+                     items-center justify-center
+                     gap-3 border-2
+                     border-[#D01012]
+                     text-[#D01012]
+                     rounded-md py-4 px-3
+                     font-bold
+                     hover:bg-red-50"
+        >
+
+          <X size={30} strokeWidth={3} />
+
+          Not my build
+
+        </motion.button>
+
+
+        {/* Like button */}
+
+        <motion.button
+
+          whileHover={{ scale: 1.02 }}
+
+          whileTap={{ scale: 0.95 }}
+
+          disabled={disabled}
+
+          onClick={() => onSwipe(true)}
+
+          className="flex flex-col sm:flex-row
+                     items-center justify-center
+                     gap-3 bg-[#FFCF00]
+                     border-2 border-[#FFCF00]
+                     rounded-md py-4 px-3
+                     font-bold
+                     hover:bg-yellow-300"
+        >
+
+          <BrickHeart size={30} />
+
+          Love this build
+
+        </motion.button>
+
+      </div>
+
+
+      {/* Reset preferences */}
+
+      <div className="flex justify-center mt-5">
+
+        <button
+
+          onClick={onReset}
+
+          disabled={disabled}
+
+          className="flex items-center gap-2
+                     text-sm text-gray-500
+                     hover:text-[#D01012]"
+        >
+
+          <RotateCcw size={16} />
+
+          Reset preferences
+
+        </button>
+
+      </div>
 
     </div>
   );

@@ -1,59 +1,112 @@
 
-import { Heart, X, Layers, Brain } from "lucide-react";
+import { X } from "lucide-react";
+
+import {
+  BrickIcon,
+  BrickHeart,
+  BrickChart
+} from "./BrickIcons";
+
 
 export default function Stats({ stats }) {
+
   if (!stats) return null;
 
   const items = [
+
     {
-      label: "Liked",
+      label: "Loved builds",
       value: stats.likes,
-      icon: Heart,
-      color: "text-green-600",
+      icon: BrickHeart,
+      color: "#D01012"
     },
+
     {
-      label: "Passed",
+      label: "Passed builds",
       value: stats.dislikes,
       icon: X,
-      color: "text-red-500",
+      color: "#006DB7"
     },
+
     {
-      label: "Remaining",
+      label: "Still to discover",
       value: stats.remaining_sets,
-      icon: Layers,
-      color: "text-blue-600",
+      icon: BrickIcon,
+      color: "#F57C00"
     },
+
     {
-      label: "AI Model",
+      label: "Your AI model",
       value: stats.model_trained
         ? "Active"
         : "Learning",
-      icon: Brain,
-      color: "text-purple-600",
-    },
+      icon: BrickChart,
+      color: "#00852B"
+    }
+
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4
-                    gap-3 mt-6">
 
-      {items.map(({ label, value, icon: Icon, color }) => (
+    <div className="grid grid-cols-2
+                    sm:grid-cols-4
+                    gap-3 mt-8">
+
+      {items.map(({
+        label,
+        value,
+        icon: Icon,
+        color
+      }) => (
+
         <div
+
           key={label}
-          className="bg-white rounded-2xl p-4
-                     border border-gray-200"
+
+          className="bg-[#F5F5F5]
+                     border border-gray-200
+                     rounded-md overflow-hidden"
         >
-          <Icon size={19} className={color} />
 
-          <p className="text-2xl font-bold mt-2">
-            {value}
-          </p>
+          <div
+            style={{
+              backgroundColor: color
+            }}
+            className="h-1.5"
+          />
 
-          <p className="text-xs text-gray-500">
-            {label}
-          </p>
+          <div className="p-4 text-center">
+
+            <div className="flex justify-center">
+
+              <Icon
+                size={30}
+                color={color}
+              />
+
+            </div>
+
+            <p className="text-xl font-bold mt-3">
+
+              {typeof value === "number"
+                ? value.toLocaleString()
+                : value}
+
+            </p>
+
+            <p className="text-xs
+                          text-gray-600 mt-2">
+
+              {label}
+
+            </p>
+
+          </div>
+
         </div>
+
       ))}
+
     </div>
   );
 }

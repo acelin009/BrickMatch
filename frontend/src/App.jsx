@@ -23,6 +23,7 @@ import {
   getCollection,
   resetPreferences
 } from "./services/api";
+import Discover from "./components/Discover";
 
 export default function App() {
   const [sessionId, setSessionId] = useState(null);
@@ -266,66 +267,15 @@ export default function App() {
       )}
 
       {activeTab === "Discover" && (
-        <main className="max-w-xl mx-auto px-5 py-8">
-
-          <div className="flex items-center gap-2
-                          text-xs font-bold tracking-widest
-                          text-gray-500 uppercase">
-            <Sparkles size={16} />
-            AI-powered discovery
-          </div>
-
-          <h1 className="text-5xl font-black
-                         tracking-tighter mt-3">
-            Discover.
-          </h1>
-
-          <p className="text-gray-500 mt-2 mb-7">
-            Find your next favorite build.
-          </p>
-
-          <AnimatePresence mode="wait">
-            {item && (
-              <LegoCard
-                key={item.set_num}
-                item={item}
-                onSwipe={handleSwipe}
-                disabled={loading}
-              />
-            )}
-          </AnimatePresence>
-
-          {loading && !item && (
-            <div className="h-96 flex items-center
-                            justify-center">
-              <LoaderCircle
-                className="animate-spin"
-                size={36}
-              />
-            </div>
-          )}
-
-          {!item && !loading && !error && (
-            <div className="bg-white rounded-3xl
-                            p-10 text-center">
-              You've explored every LEGO set!
-            </div>
-          )}
-
-          <SwipeActions
-            onSwipe={handleSwipe}
-            onReset={handleReset}
-            disabled={loading || !sessionId}
-          />
-
-          <p className="text-center text-xs
-                        text-gray-400 mt-5">
-            Drag the card or use your arrow keys
-          </p>
-
-          <Stats stats={stats} />
-
-        </main>
+        <Discover
+          item={item}
+          stats={stats}
+          loading={loading}
+          error={error}
+          sessionId={sessionId}
+          onSwipe={handleSwipe}
+          onReset={handleReset}
+        />
       )}
 
       {activeTab === "Collection" && (
